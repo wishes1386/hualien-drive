@@ -51,7 +51,7 @@ function build(bike,fork,M,K){
   for(const s of sides)cable(bike,carbon,.007,[[s*.245,.3,-.285],[s*.228,.5,-.325],[s*.2,.7,-.382],[s*.17,.88,-.447]],true);
   cable(bike,chrome,.006,Array.from({length:17},(_,i)=>{const a=(i/16-.5)*PI*.9;return [.265*sin(a),.268,-.28-.1*cos(a)+.1]}));
   // Saddle-height body (frame cover) between the legs and the tail.
-  form(bike,white,[[.20,.0,.0,.56],[.26,.12,.21,.54],[.4,.17,.26,.55],[.62,.2,.27,.575],[.82,.18,.23,.62],[.99,.12,.16,.66],[1.08,.05,.09,.68],[1.1,0,0,.68]],.62,false,36);
+  form(bike,white,[[.18,.0,.0,.54],[.24,.14,.17,.52],[.36,.2,.22,.54],[.56,.245,.255,.55],[.78,.235,.24,.58],[.96,.19,.2,.62],[1.08,.12,.14,.67],[1.15,.05,.08,.7],[1.18,0,0,.71]],.7,false,40);
   // Waist lines and the rear cowl vents.
   for(const s of sides){
     cable(bike,chrome,.006,[[s*.2,.47,.3],[s*.22,.5,.5],[s*.205,.54,.75],[s*.15,.6,.98]],true);
@@ -82,14 +82,14 @@ function build(bike,fork,M,K){
   box(bike,led,.07,.014,.01,0,.495,1.13);
 
   // Front fender rides on the fork and turns with the wheel.
-  fender(fork,-.72,K.AY,.378*K.wheelK+.02,.085,-.95,1.5,white);
+  fender(fork,-.72,K.AY,.378*K.wheelK+.035,.105,-1.25,1.15,white);
   // Headset casting and round lamp on the handlebar column.
-  ell(fork,white,.15,.11,.15,0,1.01,-.5);
-  ell(fork,shade,.115,.06,.12,0,1.085,-.485);
-  ell(fork,carbon,.125,.085,.04,0,1.0,-.64);
+  ell(fork,white,.2,.14,.19,0,1.02,-.5);
+  ell(fork,shade,.16,.065,.155,0,1.1,-.49);
+  ell(fork,carbon,.15,.1,.045,0,1.0,-.655);
   head.color.setHex(0xe9efff);
-  ell(fork,head,.098,.06,.02,0,1.0,-.672);
-  ell(fork,carbon,.098,.014,.012,0,1.012,-.683);
+  ell(fork,head,.118,.07,.022,0,1.0,-.69);
+  ell(fork,carbon,.118,.016,.014,0,1.014,-.702);
   for(const s of sides){
     disc(fork,amber,.02,.02,s*.115,.905,-.565,'z',12);
     line(fork,chrome,.007,[s*.075,.93,-.53],[s*.115,.905,-.56]);
