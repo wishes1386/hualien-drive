@@ -177,18 +177,34 @@ major_line=[q for r in roads if r['kind'] in('primary','secondary') for q in [(a
 route_line=route_d[::4]
 def near_score(c):
     return min(pdist(c,route_line)/1.0, pdist(c,major_line)*1.6)
-# --- shops: brand key -> (label colours drawn in the game)
+# --- shops / services / schools / sights: brand key -> fascia style drawn in the game
 BRANDS=[('7-11',['7-eleven','7-11','統一超商']),('familymart',['全家','familymart']),('pxmart',['全聯','px mart']),
  ('carrefour',['家樂福','carrefour']),('rtmart',['大潤發','rt-mart']),('costco',['好市多','costco']),('hilife',['萊爾富','hi-life']),
  ('okmart',['ok mart','ok超商']),('mcdonalds',['麥當勞',"mcdonald"]),('kfc',['肯德基','kfc']),('mos',['摩斯']),('starbucks',['星巴克','starbucks']),
  ('watsons',['屈臣氏','watsons']),('cosmed',['康是美','cosmed']),('cpc',['台灣中油','中油']),('formosa',['台塑石油','台塑']),
- ('sushiro',['壽司郎']),('85c',['85度c','85°c']),('daiso',['大創','daiso'])]
+ ('cht',['中華電信','chunghwa telecom']),('sushiro',['壽司郎']),('85c',['85度c','85°c']),('daiso',['大創','daiso']),
+ ('hotel',['酒店','飯店','旅店','大飯店','hotel','民宿','旅館','會館'])]
+BIGKEYS={'pxmart','carrefour','rtmart','costco','generic','cpc','formosa','hotel','school','hospital','attraction','temple','cht'}
 def shop_key(t):
     for fields in (('name','name:en'),('brand','brand:en'),('operator',)):
         s=' '.join(str(t.get(k,'')) for k in fields).lower()
         for key,words in BRANDS:
             if any(w in s for w in words): return key
-    if t.get('shop') in('supermarket','department_store','mall','hardware','electronics') and t.get('name'): return 'generic'
+    a=t.get('amenity'); tr=t.get('tourism')
+    if a in('school','university','college','kindergarten'): return 'school'
+    if a=='hospital' or a=='clinic' or a=='dentist' or a=='doctors': return 'hospital'
+    if a=='pharmacy' or t.get('shop')=='chemist': return 'pharmacy'
+    if tr in('attraction','museum','gallery','viewpoint','zoo','theme_park','artwork') or t.get('historic') in('monument','memorial','building','archaeological_site'): return 'attraction'
+    if tr in('hotel','guest_house','hostel','motel'): return 'hotel'
+    if a=='place_of_worship': return 'temple'
+    if a=='bank': return 'bank'
+    if a=='fuel': return 'cpc'
+    if a in('restaurant','fast_food','food_court'): return 'restaurant'
+    if a in('cafe','ice_cream') or t.get('shop') in('coffee','tea','beverages'): return 'cafe'
+    if a=='post_office': return 'post'
+    if a in('cinema','library','community_centre','arts_centre','marketplace'): return 'attraction'
+    if t.get('shop') in('supermarket','department_store','mall','hardware','electronics','convenience','clothes','shoes','jewelry','beauty','bakery','pastry','deli','confectionery','car','car_repair','gift','books','furniture','mobile_phone','optician','florist','laundry','hairdresser','bicycle','sports','toys','stationery','yes'): return 'generic'
+    if t.get('shop'): return 'generic'
     return None
 signals=[]
 for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache','osm_signals.json')))['elements']:
@@ -198,52 +214,92 @@ print('signals',len(signals))
 road_pts=np.array([[q[0],q[2]] for r in roads for q in r['points']])
 def road_near(x,z):
     d=np.hypot(road_pts[:,0]-x,road_pts[:,1]-z);i=int(d.argmin());return road_pts[i],float(d[i])
-shop_els=[]
+LEV0={'house':2,'detached':2,'residential':4,'apartments':6,'commercial':4,'retail':3,'industrial':2,'warehouse':1.5,'school':3,'public':3,'hospital':6,'hotel':6,'garage':1,'roof':1,'shed':1,'temple':1.5,'church':1.5,'yes':3}
+def bheight(t):
+    try: lv=float(t.get('building:levels',0))
+    except: lv=0
+    try: hh=float(t.get('height',0))
+    except: hh=0
+    return hh or (lv or LEV0.get(t.get('building','yes'),3))*3.2
+BLD=[]
 for e in OSM:
-    t=e.get('tags',{});k=shop_key(t)
-    local=None
-    if not k and t.get('name'):
-        local=t.get('amenity') if t.get('amenity') in('bank','restaurant','cafe','fast_food','pharmacy','clinic','dentist') else ('shop' if t.get('shop') else None)
-        if local=='fast_food': local='restaurant'
-        if local=='shop': local='generic'
-        k=local
-    if not k or 'geometry' not in e and e['type']!='node': continue
+    t=e.get('tags',{})
+    if e['type']=='way' and 'building' in t and 'geometry' in e:
+        p=pts(e)
+        if len(p)>=4:
+            xs=[q[0] for q in p];zs=[q[1] for q in p]
+            BLD.append((e['id'],p,min(xs),max(xs),min(zs),max(zs),bheight(t)))
+bb_=np.array([[x[2],x[3],x[4],x[5]] for x in BLD])
+def inpoly(x,z,p):
+    c=False
+    for i in range(len(p)-1):
+        (x1,z1),(x2,z2)=p[i],p[i+1]
+        if (z1>z)!=(z2>z) and x<(x2-x1)*(z-z1)/(z2-z1)+x1: c=not c
+    return c
+def find_building(x,z):
+    m=np.where((bb_[:,0]<=x)&(bb_[:,1]>=x)&(bb_[:,2]<=z)&(bb_[:,3]>=z))[0]
+    for i in m:
+        if inpoly(x,z,BLD[i][1]): return BLD[i]
+    return None
+# every named element from both OSM pulls
+ALL={};
+for src in ('osm.json','osm_shops.json'):
+    for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache',src)))['elements']: ALL[(e['type'],e['id'])]=e
+shops=[];forced={};synth_city=[];seen_s=set();used_edge={}
+for e in ALL.values():
+    t=e.get('tags',{})
+    if not t.get('name') and not t.get('brand'): continue
+    if t.get('highway') or t.get('railway') or t.get('public_transport'): continue
+    k=shop_key(t)
+    if not k or ('geometry' not in e and e['type']!='node'): continue
+    nm=t.get('name') or t.get('brand')
     if e['type']=='node': c=ll2xz(e['lon'],e['lat']);p=None
-    else: p=pts(e);c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
-    if not inside(c,2300) or pdist(c,route_d[::4])>(60 if local else 1100): continue
-    shop_els.append((k,t,e,p,c))
-shops=[];forced={}
-seen_s=set()
-for k,t,e,p,c in shop_els:
-    nm=t.get('name') or t.get('brand') or k
-    key=(k,round(c[0]/12),round(c[1]/12))
+    else:
+        p=pts(e);c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
+    if not inside(c,2250): continue
+    key=(k,nm,round(c[0]/10),round(c[1]/10))
     if key in seen_s: continue
     seen_s.add(key)
-    if p is None or len(p)<4:
-        q,dq=road_near(*c)
-        if dq>60: continue
-        ux,uz=(q[0]-c[0])/(dq or 1),(q[1]-c[1])/(dq or 1)
-        cx,cz=q[0]-ux*(dq+0)-ux*0,q[1]-uz*0
-        cx,cz=c[0]+ux*0,c[1]+uz*0
-        w,dd=9.0,7.0; px,pz=-uz,ux
-        p=[(cx-ux*dd/2-px*w/2,cz-uz*dd/2-pz*w/2),(cx+ux*dd/2-px*w/2,cz+uz*dd/2-pz*w/2),(cx+ux*dd/2+px*w/2,cz+uz*dd/2+pz*w/2),(cx-ux*dd/2+px*w/2,cz-uz*dd/2+pz*w/2)];p=p+[p[0]]
-        poly_id=None
+    area=0
+    if p and len(p)>=4: area=abs(sum(p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1] for i in range(len(p)-1)))/2
+    big=area>2500
+    bid=None;H=9.6;frac=.5;slot=None
+    if p is not None and len(p)>=4 and 'building' in t:
+        bid=e['id'];H=bheight(t)
+        poly=p if p[0]==p[-1] else p+[p[0]]
+    elif p is not None and len(p)>=4 and not big:
+        poly=p if p[0]==p[-1] else p+[p[0]]
+        synth_city.append([int(9.6*10)]+[int(round(v*10)) for q in poly[:-1] for v in q]); H=9.6
+    elif p is not None and big:
+        poly=p if p[0]==p[-1] else p+[p[0]]
     else:
-        poly_id=e['id']
-        if p[0]!=p[-1]: p=p+[p[0]]
-    # road-facing edge: the edge whose midpoint is closest to a road
+        hit=find_building(*c)
+        if hit: bid=hit[0];poly=hit[1];H=hit[6]
+        else:
+            q0,dq=road_near(*c)
+            if dq>70: continue
+            ux,uz=(q0[0]-c[0])/(dq or 1),(q0[1]-c[1])/(dq or 1);w,dd=9.0,8.0;px_,pz_=-uz,ux
+            cx2,cz2=q0[0]-ux*(max(dq,6)+dd/2),q0[1]-uz*(max(dq,6)+dd/2)
+            poly=[(cx2-ux*dd/2-px_*w/2,cz2-uz*dd/2-pz_*w/2),(cx2+ux*dd/2-px_*w/2,cz2+uz*dd/2-pz_*w/2),(cx2+ux*dd/2+px_*w/2,cz2+uz*dd/2+pz_*w/2),(cx2-ux*dd/2+px_*w/2,cz2-uz*dd/2+pz_*w/2)];poly=poly+[poly[0]]
+            synth_city.append([int(9.6*10)]+[int(round(v*10)) for q in poly[:-1] for v in q])
     best=None
-    for i in range(len(p)-1):
-        mx,mz=(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2
-        if math.dist(p[i],p[i+1])<3: continue
-        q,dq=road_near(mx,mz)
+    for i in range(len(poly)-1):
+        mx,mz=(poly[i][0]+poly[i+1][0])/2,(poly[i][1]+poly[i+1][1])/2
+        if math.dist(poly[i],poly[i+1])<3: continue
+        q0,dq=road_near(mx,mz)
         if best is None or dq<best[0]: best=(dq,i)
-    if best is None or best[0]>45: continue
-    i=best[1]; A,B=p[i],p[i+1]
+    if best is None or best[0]>(60 if big else 45): continue
+    i=best[1];A,B=poly[i],poly[i+1];L=math.dist(A,B)
+    if p is None or bid is not None and p is None:
+        # project the point onto the road-facing edge
+        t_=((c[0]-A[0])*(B[0]-A[0])+(c[1]-A[1])*(B[1]-A[1]))/(L*L);frac=max(.15,min(.85,t_))
+    ek=(bid,i)
+    n_=used_edge.get(ek,0);used_edge[ek]=n_+1
+    if bid is not None and n_>0: frac=max(.12,min(.88,frac+((n_+1)//2)*(.26 if n_%2 else -.26)))
     shops.append({'key':k,'name':nm,'x':round(c[0],2),'z':round(c[1],2),'y':round(h1(*c),3),'edge':[[round(A[0],2),round(A[1],2)],[round(B[0],2),round(B[1],2)]],
-      'id':poly_id,'synth':poly_id is None,'poly':[[round(q[0],2),round(q[1],2)] for q in p] if poly_id is None else None})
-    if poly_id: forced[poly_id]=k
-print('shops',len(shops),{k:sum(1 for s in shops if s['key']==k) for k in set(s['key'] for s in shops)})
+      'id':bid,'h':round(H,1),'frac':round(frac,2),'big':big})
+    if bid and k in BIGKEYS-{'generic','temple','school','attraction','hospital'} and pdist(c,route_d[::4])<1100: forced[bid]=k
+print('shops',len(shops),{k:sum(1 for s in shops if s['key']==k) for k in sorted(set(s['key'] for s in shops))})
 blist=[]
 for e in OSM:
     if e['type']!='way' or 'building' not in e.get('tags',{}) or 'geometry' not in e: continue
@@ -282,10 +338,6 @@ for e in OSM:
 parking=parking[:10];pnames=pnames[:10]
 print('parking',len(parking))
 
-for s in shops:
-    if s['synth']:
-        H={'7-11':4.2,'familymart':4.2}.get(s['key'],4.5);p=s['poly']
-        buildings.append({'id':-abs(hash(s['name']+str(s['x'])))%10**8,'points':[[q[0],h1(*q),q[1]] for q in p],'height':H,'kind':'retail','name':s['name']})
 # --- pois
 pois=[]
 KINDNAME={'hospital','school','university','place_of_worship','townhall','marketplace','police','fire_station'}
@@ -357,4 +409,85 @@ with open(os.path.join(OUT,'..','botany.js'),'w') as f:
     for k in ['grassland','grass']: f.write(f'export const {k} = {json.dumps(cov[k],separators=(",",":"))}\n')
     f.write('export const vents = []\n')
 print({k:len(v) for k,v in cov.items()})
+
+# --- city fabric: every other OSM building (light-weight chunks in game) + infill plots along streets that OSM leaves empty
+from PIL import ImageDraw
+CCELL=2.0; CN=int(4700/CCELL); COFF=2350
+def px(p): return ((p[0]+COFF)/CCELL,(p[1]+COFF)/CCELL)
+occ=Image.new('L',(CN,CN),0); od=ImageDraw.Draw(occ)      # 255 = building present
+blk=Image.new('L',(CN,CN),0); bd=ImageDraw.Draw(blk)      # 255 = farmland / wood / water / park / road
+detailed={bd_['id'] for bd_ in buildings}
+LEV={'house':2,'detached':2,'residential':4,'apartments':6,'commercial':4,'retail':3,'industrial':2,'warehouse':1.5,'school':3,'public':3,'hospital':6,'hotel':6,'garage':1,'roof':1,'shed':1,'temple':1.5,'church':1.5,'yes':3}
+def hv(i,base): return base*(0.85+((i*2654435761)%1000)/1000*0.3)
+city=[]; cx_list=[]
+for e in OSM:
+    t=e.get('tags',{})
+    if e['type']!='way' or 'building' not in t or 'geometry' not in e: continue
+    p=pts(e)
+    if len(p)<4 or not all(inside(q,2300) for q in p): continue
+    od.polygon([px(q) for q in p],fill=255)
+    cx_list.append((sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p)))
+    if e['id'] in detailed: continue
+    area=abs(sum(p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1] for i in range(len(p)-1)))/2
+    if area<14: continue
+    try: lv=float(t.get('building:levels',0))
+    except: lv=0
+    try: hh=float(t.get('height',0))
+    except: hh=0
+    h=hh or hv(e['id'],(lv or LEV.get(t['building'],3))*3.2)
+    q=rdp(p[:-1] if p[0]==p[-1] else p,.35)
+    if len(q)<3: continue
+    city.append([int(min(h,60)*10)]+[int(round(c*10)) for pt in q for c in pt])
+city+=synth_city
+print('osm city buildings',len(city))
+for k in ('farmland','wood','water','grass'):
+    for poly_ in cov[k]: bd.polygon([px(q) for q in poly_],fill=255)
+for r in roads:
+    if r['kind']=='service': continue
+    w=r['width']+4
+    bd.line([px((q[0],q[2])) for q in r['points']],fill=255,width=max(2,int(w/CCELL)))
+occ_a=np.array(occ)>0; blk_a=np.array(blk)>0
+# urban density: buildings per ~160 m window
+dens=np.zeros((CN//20+1,CN//20+1),np.int32)
+for c in cx_list: dens[int((c[1]+COFF)/CCELL/20),int((c[0]+COFF)/CCELL/20)]+=1
+from numpy.lib.stride_tricks import sliding_window_view
+dp=np.pad(dens,2); dsum=sliding_window_view(dp,(5,5)).sum(axis=(2,3))
+def urban(x,z): return dsum[min(dsum.shape[0]-1,max(0,int((z+COFF)/CCELL/20))),min(dsum.shape[1]-1,max(0,int((x+COFF)/CCELL/20)))]>=12
+def free(x,z):
+    i,j=int((z+COFF)/CCELL),int((x+COFF)/CCELL)
+    return 0<=i<CN and 0<=j<CN and not occ_a[i,j] and not blk_a[i,j]
+import random
+rnd=random.Random(7); infill=0
+route_s=route_d[::6]
+for r in roads:
+    if r['kind'] not in('primary','secondary','unclassified','residential') or r['bridge']: continue
+    P=[(q[0],q[2]) for q in r['points']]; acc=0
+    for i in range(len(P)-1):
+        a,bq=P[i],P[i+1]; L=math.dist(a,bq)
+        if L<.5: continue
+        ux,uz=(bq[0]-a[0])/L,(bq[1]-a[1])/L
+        d=0
+        while d<L:
+            if acc>0: acc-=1; d+=1; continue
+            x,z=a[0]+ux*d,a[1]+uz*d
+            fw=rnd.uniform(7.5,12.5); acc=int(fw)  # reserve frontage
+            if pdist((x,z),route_s)>1900 or not urban(x,z): d+=1; continue
+            for side in (-1,1):
+                dep=rnd.uniform(10,16); off=r['width']/2+2.2+dep/2
+                snx,snz=-uz*side,ux*side
+                cxp,czp=x+snx*off,z+snz*off
+                corners=[(cxp+ux*s1*fw/2+snx*s2*dep/2,czp+uz*s1*fw/2+snz*s2*dep/2) for s1,s2 in((-1,-1),(1,-1),(1,1),(-1,1))]
+                if not all(free(*c) for c in corners+[(cxp,czp),(cxp+snx*dep*.3,czp+snz*dep*.3)]): continue
+                fl=rnd.choice([3,3,4,4,5]) if r['kind'] in('primary','secondary') else rnd.choice([2,3,3,4])
+                od.polygon([px(c) for c in corners],fill=255); occ_a=np.array(occ)>0 if infill%400==399 else occ_a
+                for c in corners:
+                    i2,j2=int((c[1]+COFF)/CCELL),int((c[0]+COFF)/CCELL); occ_a[max(0,i2-1):i2+2,max(0,j2-1):j2+2]=True
+                ci,cj=int((czp+COFF)/CCELL),int((cxp+COFF)/CCELL)
+                occ_a[max(0,ci-int(dep/CCELL/2)):ci+int(dep/CCELL/2)+1,max(0,cj-int(fw/CCELL/2)):cj+int(fw/CCELL/2)+1]=True
+                city.append([int(fl*3.2*10)]+[int(round(v*10)) for c in corners for v in c]); infill+=1
+            d+=1
+print('infill plots',infill,'city total',len(city))
+json.dump(city,open(os.path.join(OUT,'city.json'),'w'),separators=(',',':'))
+print('city.json',os.path.getsize(os.path.join(OUT,'city.json'))//1024,'KB')
+
 write_relief(); write_ortho()

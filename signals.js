@@ -149,5 +149,5 @@ export function makeSignals(scene,geo){
   }
   return f;
  }
- return {update,factor,info,count:sigs.length,group};
+ return {update,factor,info,count:sigs.length,group,sigs};
 }

@@ -1,5 +1,5 @@
 import {setup} from './controls.js';
-import {film} from './film.js';
+import {film,viewSize} from './film.js';
 import * as T from 'three';
 import {loadGeo} from './geo.js';
 import {makeCar} from './car.js';
@@ -9,6 +9,7 @@ import {makeClimate} from './climate.js';
 import {makeTraffic} from './traffic.js';
 import {makeSignals} from './signals.js';
 import {makeShops} from './shops.js';
+import {makeCity} from './city.js';
 import {uniforms,land,illumination} from './sky.js';
 
 const query=new URLSearchParams(location.search);
@@ -37,6 +38,7 @@ function build(geo){
 }
 const [first,U]=await Promise.all([loadGeo(initial),uniforms()]);
 let area=build(first);
+area.city=await makeCity(area.group,first,area.world.barriers);
 scene.add(area.group);
 const climate=makeClimate(first.origin),e=climate.e;
 const signals=makeSignals(scene,first),shops=makeShops(scene,first);
@@ -54,7 +56,7 @@ if(query.has('h'))climate.hour(Math.max(0,Math.min(24,+query.get('h')||0)));
 if(query.has('w'))climate.mode(option('w',5),true);
 function resize(){
  if(!innerWidth||!innerHeight)return;
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+ {const [vw,vh]=viewSize();cam.aspect=vw/vh}cam.updateProjectionMatrix();
  pass.resize(state.q);
 }
 addEventListener('resize',resize);
@@ -87,7 +89,7 @@ async function switchRoute(id){
 }
 let last=performance.now(),start=last,frames=0;
 function step(dt){
- climate.update(dt);signals.update(dt,car);shops.update(e);traffic.update(dt,e);
+ climate.update(dt);signals.update(dt,car);shops.update(e,car,dt);area.city?.update(e);traffic.update(dt,e);
  if(signals.info.msg){const t=document.getElementById('toast');t.hidden=false;t.textContent=signals.info.msg+'（累計 '+signals.info.ran+' 次）';setTimeout(()=>t.hidden=true,2600);signals.info.msg=''}
  const input=game.input||controls.drive();
  car.update(state.choosing?0:dt,input,e,state.view);

@@ -1,6 +1,8 @@
 // Linear scene buffer, local plane reflection, depth-based atmosphere and lens response.
 import * as T from 'three';
 const V=T.Vector3;
+// Game viewport: shrinks when the street-view panel is docked beside (landscape) or below (portrait) it.
+export const viewSize=()=>{const s=document.body.classList.contains('split'),p=innerHeight>innerWidth;return [s&&!p?Math.round(innerWidth*.6):innerWidth,s&&p?Math.round(innerHeight*.58):innerHeight]};
 const post=`
 varying vec2 v;
 uniform sampler2D colorT,depthT,billow;
@@ -178,10 +180,10 @@ export function film(r,scene,cam,world,car,U,geo){
    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:post})));
  let frame=0;
  function resize(q){
-  const mobile=Math.min(innerWidth,innerHeight)<520;
-  const scale=[.64,.86,1][q]*Math.min(1.45,Math.max(mobile?1.4:1,devicePixelRatio),2304/Math.max(innerWidth,innerHeight));
-  let w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);
-  r.setSize(innerWidth,innerHeight);target.setSize(w,h);
+  const [vw,vh]=viewSize(),mobile=Math.min(vw,vh)<520;
+  const scale=[.64,.86,1][q]*Math.min(1.45,Math.max(mobile?1.4:1,devicePixelRatio),2304/Math.max(vw,vh));
+  let w=Math.round(vw*scale),h=Math.round(vh*scale);
+  r.setSize(vw,vh);target.setSize(w,h);
   mirror.setSize(Math.floor(w*.48),Math.floor(h*.48));
   U.pixel.value.set(1/w,1/h);U.q.value=q;
  }

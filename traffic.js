@@ -1,6 +1,8 @@
 // Simulated traffic: density follows the Taipei clock (school/commute rush) and the live weather.
 import * as T from 'three';
+import {vehicleKinds} from './vehicles.js';
 const MAX=160;
+const SCOOT=[0xf2f2f0,0x2b2e33,0x8a1c1c,0x1f3d6b,0x9aa0a6,0xc9b27a,0x1b1b1b];
 const COLORS=[0xf2f2f0,0xd9dbdd,0x2b2e33,0x8a1c1c,0x1f3d6b,0x9aa0a6,0xc9b27a,0x3b5b3f];
 // 0..1 share of MAX cars on the road by hour of day.
 export function density(h){
@@ -31,26 +33,29 @@ export function makeTraffic(scene,geo,signals){
   for(const s of r.oneway?[1]:[1,-1]){const l=lane(r,s);if(l.len>70)lanes.push({...l,w:(r.kind==='primary'?3:r.kind==='secondary'?2:1)*boost})}
  }
  const bag=[];lanes.forEach((l,i)=>{for(let k=0;k<l.w;k++)bag.push(i)});
- const g=new T.BoxGeometry(1.8,1.25,4.2);g.translate(0,.85,0);
- const roof=new T.BoxGeometry(1.6,.55,2.2);roof.translate(0,1.7,-.2);
- const mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial({roughness:.5,metalness:.35}),MAX);
- const cab=new T.InstancedMesh(roof,new T.MeshStandardMaterial({color:0x1b2026,roughness:.25,metalness:.2}),MAX);
- mesh.frustumCulled=cab.frustumCulled=false;
+ const kinds=vehicleKinds(),sets=kinds.map(k=>{
+  const body=new T.InstancedMesh(k.body,new T.MeshStandardMaterial({roughness:.38,metalness:.45}),MAX);
+  const trim=new T.InstancedMesh(k.trim,new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.25}),MAX);
+  body.frustumCulled=trim.frustumCulled=false;return {body,trim,n:0};
+ });
  const cars=[];
  for(let i=0;i<MAX;i++){
   const li=bag[Math.floor(Math.random()*bag.length)];
-  cars.push({li,s:Math.random()*lanes[li].len,v:7+Math.random()*5,k:Math.random(),f:1});
-  mesh.setColorAt(i,new T.Color(COLORS[i%COLORS.length]));
+  let r=Math.random(),ki=0;while(ki<kinds.length-1&&r>kinds[ki].weight){r-=kinds[ki].weight;ki++}
+  const S=sets[ki],slot=S.n++,scoot=kinds[ki].name==='scooter';
+  cars.push({li,s:Math.random()*lanes[li].len,v:(scoot?8:7)+Math.random()*5,k:Math.random(),f:1,ki,slot});
+  S.body.setColorAt(slot,new T.Color(scoot?SCOOT[i%SCOOT.length]:COLORS[i%COLORS.length]));
  }
- const group=new T.Group();group.add(mesh,cab);scene.add(group);
+ const group=new T.Group();for(const S of sets)group.add(S.body,S.trim);scene.add(group);
  const m=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),sc=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0),hide=new T.Matrix4().makeScale(0,0,0);
  const info={density:0,label:'',level:0,active:0};
  function update(dt,e){
   const d=density(e.hour),active=Math.round(MAX*d),slow=1-e.rain*.28-e.fog*.15,crowd=1-d*.38;
   info.density=d;[info.label,info.level]=level(d,e.rain);info.active=active;
   for(let i=0;i<MAX;i++){
-   if(i>=active){mesh.setMatrixAt(i,hide);cab.setMatrixAt(i,hide);continue}
-   const c=cars[i],l=lanes[c.li];
+   const c=cars[i],S=sets[c.ki];
+   if(i>=active){S.body.setMatrixAt(c.slot,hide);S.trim.setMatrixAt(c.slot,hide);continue}
+   const l=lanes[c.li];
    {const a=l.pts,j0=Math.max(1,Math.min(a.length-1,l.cum.findIndex(v=>v>=c.s)||1)),ax=a[j0][0]-a[j0-1][0],az=a[j0][2]-a[j0-1][2],al=Math.hypot(ax,az)||1;
     const f=signals?signals.factor(a[j0-1][0],a[j0-1][2],ax/al,az/al):1;c.f+=(f-c.f)*Math.min(1,dt*3)}
    c.s+=c.v*slow*crowd*c.f*dt;
@@ -59,9 +64,9 @@ export function makeTraffic(scene,geo,signals){
    const a=L.pts[j-1],b=L.pts[j],t=Math.max(0,Math.min(1,(c.s-L.cum[j-1])/((L.cum[j]-L.cum[j-1])||1)));
    p.set(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);
    q.setFromAxisAngle(up,Math.atan2(b[0]-a[0],b[2]-a[2]));
-   m.compose(p,q,sc);mesh.setMatrixAt(i,m);cab.setMatrixAt(i,m);
+   m.compose(p,q,sc);S.body.setMatrixAt(c.slot,m);S.trim.setMatrixAt(c.slot,m);
   }
-  mesh.instanceMatrix.needsUpdate=cab.instanceMatrix.needsUpdate=true;
+  for(const S of sets)S.body.instanceMatrix.needsUpdate=S.trim.instanceMatrix.needsUpdate=true;
  }
  return {update,info,group};
 }
