@@ -177,7 +177,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   disc(bike,trim,.082,.01,-.087,.327,.72);
   box(bike,black,.043,.03,.625,-.099,.441,.461);
 
-  const kit={...H,AY,wheelK,disc,ring,form,lettering,flatten,fender,candy,bone,gold,leather,suede,ink};
+  const kit={...H,AY,wheelK,wheels,disc,ring,form,lettering,flatten,fender,candy,bone,gold,leather,suede,ink};
   build(bike,fork,M,kit);
   pack(bike);
 
@@ -379,7 +379,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     pivot.rotation.y=-steer;
     rider.visible=hands.visible=view!==2;
     jacket.visible=view===0;
-    mirrors.visible=view===1;
+    mirrors.visible=casual?view!==2:view===1;
     if(rider.visible)for(const arm of arms)arm(steer);
     if(view===1||twinDials&&view===0)refresh(Math.round(abs(speed)*3.6),rpm);
   }
