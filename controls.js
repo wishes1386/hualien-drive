@@ -218,6 +218,9 @@ export function setup(game,resize){
   for(const id of ['sound','garageSound'])$(id).setAttribute('aria-pressed',noise);
   active('sound',noise);
  };
+ // Browsers only allow audio after a gesture: switch the engine sound on with the first key or touch.
+ const wake=()=>{removeEventListener('keydown',wake);removeEventListener('pointerdown',wake);if(!noise)$('sound').onclick()};
+ addEventListener('keydown',wake);addEventListener('pointerdown',wake);
  $('touchmode').onclick=()=>{touch=!touch;document.body.classList.toggle('touch',touch);wheel=0;buttons={}};
  $('hour').oninput=ev=>{climate.hour(+ev.target.value/60);lastUpdate=-10};
  $('now').onclick=()=>{climate.now();lastUpdate=-10};

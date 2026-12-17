@@ -267,6 +267,13 @@ FACE={'寶島鐘錶':'中華路','眼鏡行':'中華路','曾記麻糬':'中華�
 ADD=[('日藥本舖','pharmacy','中正路',(1480,1640)),('藍new','generic','中正路',(1330,1650)),('Under阿嬤','generic','中正路',(1330,1650)),('風心餅舖','generic','中華路',(1560,1800)),('飲料店','cafe','中華路',(1690,1795)),('寶島鐘錶','baodao','中華路',(1390,1540)),('朝地飯店','hotel','中華路',(1560,1800))]
 shops=[];forced={};synth_city=[];seen_s=set();used_edge={}
 taken=[]
+NEAR=[('陳中醫診所','hospital',(-2115,-4),'中山路三段',12,'same'),('牙醫診所','hospital',(-2115,-4),'中山路三段',24,'same'),('機車行','moto',(-2115,-4),'中山路三段',36,'same'),('7-ELEVEN','7-11',(-2115,-4),'中山路三段',48,'same')]
+for k3,(nm,key,ref,rd,off,sd) in enumerate(NEAR):
+    p=NAMED[rd];i0=int(np.argmin(np.hypot(p[:,0]-ref[0],p[:,1]-ref[1])));q=p[i0]
+    t_=p[min(i0+2,len(p)-1)]-p[max(i0-2,0)];L_=math.hypot(*t_) or 1;tx,tz=t_[0]/L_,t_[1]/L_;nx_,nz_=-tz,tx
+    s0=1 if (ref[0]-q[0])*nx_+(ref[1]-q[1])*nz_>0 else -1
+    s_=s0 if sd=='same' else -s0
+    ALL[('node',-3000-k3)]={'type':'node','id':-3000-k3,'xz':(q[0]+tx*off+nx_*13*s_,q[1]+tz*off+nz_*13*s_),'tags':{'name':nm,'_key':key}}
 OPP=[('凱基銀行','bank','中正路',(1685,-115))]
 for k2,(nm,key,rd,ref) in enumerate(OPP):
     p=NAMED[rd];i0=int(np.argmin(np.hypot(p[:,0]-ref[0],p[:,1]-ref[1])));q=p[i0]
