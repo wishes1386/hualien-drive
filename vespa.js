@@ -5,7 +5,7 @@ import {motorcycle} from './motorcycle.js';
 const {PI,cos,sin}=Math, tau=2*PI, sides=[-1,1];
 
 export function makeVespa(body,M,H,rearMaterial){
-  return motorcycle(body,M,H,rearMaterial,{build,instruments,accent:0xffffff,helmetColor:0xffffff});
+  return motorcycle(body,M,H,rearMaterial,{build,instruments,accent:0xffffff,helmetColor:0xffffff,casual:true});
 }
 
 function build(bike,fork,M,K){

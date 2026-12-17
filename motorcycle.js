@@ -4,13 +4,18 @@ import * as T from 'three';
 const {PI,cos,sin,abs,pow,sign}=Math, tau=2*PI;
 const rounded=(x,k)=>sign(x)*pow(abs(x),k);
 
-export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941626,helmetColor,wire=false,twinDials=false}){
+export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941626,helmetColor,wire=false,twinDials=false,casual=false}){
   const {group,mat,mesh,box,ell,cable,line,surface,pack,canvasMap,v}=H;
   const {chrome,black,trim,rubber,rotor}=M;
   const candy=mat(accent,.38,.206),bone=mat(0xe6d7b6,.13,.29),gold=mat(0xd7ae62,.58,.27);
   const helmetPaint=helmetColor?mat(helmetColor,.31,.19):bone;
   const leather=mat(0x302825,.01,.48),suede=mat(0x49372d,.035,.57),denim=mat(0x26354a,.01,.85);
   const visor=mat(0x121923,.49,.095),ink=mat(0x060608,0,.89);
+  // Casual outfit: grey hoodie, navy shorts, white long socks, blue sakura sneakers, skin hands.
+  const top=casual?mat(0x8e9298,0,.92):leather,hoodCuff=casual?mat(0x777b82,0,.95):black;
+  const shorts=casual?mat(0x16244d,0,.85):denim,sock=casual?mat(0xf4f4f2,0,.95):denim;
+  const shoe=casual?mat(0x2d66c8,.02,.55):leather,sole=casual?mat(0xf2f2f0,0,.6):rubber,petal=mat(0xf6b9cc,0,.7);
+  const skin=mat(0xd9a77f,0,.8),gl=casual?skin:leather,gb=casual?skin:black,gt=casual?skin:trim;
   chrome.envMapIntensity=1.52;visor.envMapIntensity=1.84;
   const bike=group(body),rider=group(body),sides=[-1,1];
 
@@ -188,19 +193,19 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     const uv=face.geometry.attributes.uv;
     for(let i=0;i<uv.count;i++)uv.setXY(i,.5-s*.245+(.5-uv.getX(i))*.276,.045+.91*uv.getY(i));
     // Curled fingers, reinforced knuckles, thumb, gauntlet and cuff strap.
-    ell(hands,leather,.056,.038,.064,x,1.065,-.245).rotation.y=-s*.396;
+    ell(hands,gl,.056,.038,.064,x,1.065,-.245).rotation.y=-s*.396;
     for(let j=0;j<4;j++){
       const pos=x+s*(j-1.5)*.021,z=-.272+(j-1.5)*.009;
-      cable(hands,black,.011,[[pos,1.085,z+.025],[pos,1.087,z],[pos,1.059,z-.021],[pos,1.036,z-.009]],true);
-      ell(hands,trim,.011,.008,.019,pos,1.096,z+.012);
+      cable(hands,gb,.011,[[pos,1.085,z+.025],[pos,1.087,z],[pos,1.059,z-.021],[pos,1.036,z-.009]],true);
+      ell(hands,gt,.011,.008,.019,pos,1.096,z+.012);
     }
-    ell(hands,black,.017,.022,.045,x-s*.048,1.052,-.245).rotation.y=.48*s;
+    ell(hands,gb,.017,.022,.045,x-s*.048,1.052,-.245).rotation.y=.48*s;
     for(let j=-1;j<=1;j++){
-      ell(hands,trim,.011,.009,.021,x+.023*j,1.1,-.246+s*j*.009).rotation.y=-s*.38;
+      ell(hands,gt,.011,.009,.021,x+.023*j,1.1,-.246+s*j*.009).rotation.y=-s*.38;
     }
-    disc(hands,black,.053,.051,x,1.053,-.203,'z');
+    disc(hands,casual?hoodCuff:black,.053,.051,x,1.053,-.203,'z');
     ring(hands,suede,.052,.003,x,1.053,-.223,'z');
-    box(hands,leather,.069,.009,.021,x,1.102,-.208);
+    box(hands,gl,.069,.009,.021,x,1.102,-.208);
     disc(hands,rotor,.006,.003,x-s*.022,1.107,-.208,'y');
     line(hands,suede,.001,[x-.032,1.107,-.215],[x+.032,1.107,-.215]);
     for(const z of [-.408,-.461])disc(fork,chrome,.005,.005,s*.062,1.025,z,'y',6);
@@ -216,13 +221,13 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
 
   // Seated rider. Separate head and torso clear the first-person near plane.
   const jacket=group(rider);
-  ell(rider,denim,.189,.109,.156,0,.878,.302);
-  form(jacket,leather,[[.866,.143,.088,.292],[.884,.19,.119,.294],[.942,.184,.123,.277],
+  ell(rider,shorts,.189,.109,.156,0,.878,.302);
+  form(jacket,top,[[.866,.143,.088,.292],[.884,.19,.119,.294],[.942,.184,.123,.277],
     [.965,.19,.118,.269],[.988,.18,.119,.267],[1.049,.174,.129,.245],[1.196,.21,.132,.21],
     [1.282,.231,.121,.181],[1.321,.21,.11,.172],[1.36,.096,.082,.169],[1.365,0,0,.169]],.79,true);
-  form(jacket,black,[[.88,.194,.122,.294],[.918,.192,.126,.288]],.79,true);
-  disc(jacket,black,.094,.105,0,1.36,.165,'y');
-  ring(jacket,suede,.094,.008,0,1.377,.165,'y');
+  form(jacket,casual?hoodCuff:black,[[.88,.194,.122,.294],[.918,.192,.126,.288]],.79,true);
+  disc(jacket,casual?top:black,.094,.105,0,1.36,.165,'y');
+  ring(jacket,casual?hoodCuff:suede,.094,.008,0,1.377,.165,'y');
   cable(jacket,trim,.005,[[0,.918,.157],[0,1.052,.114],[0,1.202,.072],[0,1.317,.054]],true);
   box(jacket,rotor,.013,.034,.008,0,1.294,.052);
   for(const s of sides){
@@ -232,18 +237,29 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     cable(jacket,suede,.004,[[0,1.169,.359],[s*.114,1.174,.337],[s*.18,1.18,.289]],true);
     line(jacket,suede,.005,[s*.043,1.19,.072],[s*.162,1.213,.11]);
     // Tapered reinforced denim with the knee forward of the foot peg.
-    form(rider,denim,[[.411,.051,.053,.107,s*.198],[.464,.067,.065,.082,s*.2],
+    form(rider,sock,[[.411,.051,.053,.107,s*.198],[.464,.067,.065,.082,s*.2],
       [.568,.077,.083,.039,s*.203],[.66,.075,.079,-.019,s*.204],
       [.713,.075,.079,-.042,s*.205],[.752,.066,.06,-.043,s*.205],[.766,.01,.02,-.032,s*.205]],.86,true);
-    form(rider,denim,[[-.122,.035,.025,.697,s*.209],[-.083,.074,.076,.706,s*.205],
+    form(rider,shorts,[[-.122,.035,.025,.697,s*.209],[-.083,.074,.076,.706,s*.205],
       [.029,.083,.087,.747,s*.201],[.183,.097,.101,.828,s*.167],
       [.307,.097,.101,.863,s*.111],[.375,.029,.068,.87,s*.11]],.87);
     cable(rider,trim,.003,[[s*.266,.459,.103],[s*.28,.585,.031],[s*.279,.724,-.014],[s*.265,.818,.169]],true);
-    form(rider,leather,[[.315,.067,.081,.103,s*.209],[.384,.062,.083,.108,s*.209],[.493,.074,.079,.078,s*.201]],.75,true);
-    form(rider,leather,[[-.099,.04,.021,.319,s*.219],[-.063,.071,.046,.33,s*.217],
+    form(rider,shoe,[[.315,.067,.081,.103,s*.209],[.384,.062,.083,.108,s*.209],[.493,.074,.079,.078,s*.201]],.75,true);
+    form(rider,shoe,[[-.099,.04,.021,.319,s*.219],[-.063,.071,.046,.33,s*.217],
       [.074,.073,.062,.348,s*.208],[.17,.071,.054,.343,s*.207],[.19,.05,.034,.335,s*.207]],.66);
-    ell(rider,rubber,.077,.023,.155,s*.211,.296,.047);
+    ell(rider,sole,.077,.023,.155,s*.211,.296,.047);
+    if(casual)for(const [px,py,pz] of [[.268,.43,.09],[.272,.46,.05],[.27,.4,.12],[.262,.37,.07],[.266,.33,-.02]])ell(rider,petal,.012,.012,.003,s*px,py,pz).rotation.y=PI/2;
     line(rider,black,.013,[s*.17,.489,.103],[s*.251,.489,.103]);
+  }
+  if(casual){
+    const bag=mat(0x111214,.02,.7),strap=mat(0x1b1c1f,0,.8),white=mat(0xf5f5f5,0,.6);
+    box(jacket,bag,.3,.4,.15,0,1.1,.47);
+    box(jacket,strap,.22,.12,.02,0,1.2,.555);
+    for(const s of sides)cable(jacket,strap,.012,[[s*.1,1.3,.4],[s*.14,1.32,.3],[s*.155,1.2,.27],[s*.1,.98,.4]],true);
+    // Basketball bag strapped across the rear seat, with a small white curved mark.
+    const duffel=mesh(jacket,bag,new T.CylinderGeometry(.13,.13,.5,20),0,.92,.78);duffel.rotation.z=PI/2;
+    cable(jacket,white,.007,[[.22,.96,.9],[.15,.9,.905],[.08,.915,.905],[0,.99,.905]],false);
+    cable(jacket,strap,.012,[[-.2,.93,.66],[0,1.12,.66],[.2,.93,.66]],true);
   }
   // Full-face helmet with a wraparound visor, parallel paint stripes and vents.
   const helmet=group(jacket,0,1.494,.145);
@@ -289,16 +305,16 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   const arms=sides.map(s=>{
     const upper=group(rider),lower=group(rider);
     const shoulder=v(s*.207,1.271,.171),elbow=v(),wrist=v();
-    form(upper,leather,[[-.26,.016,.016,0],[-.195,.066,.064,0],[-.054,.082,.089,0],
+    form(upper,top,[[-.26,.016,.016,0],[-.195,.066,.064,0],[-.054,.082,.089,0],
       [.184,.081,.081,0],[.38,.074,.072,0],[.59,.068,.065,0],[.72,.071,.073,0],
       [.81,.065,.063,0],[.94,.068,.063,0],[1.13,.048,.053,0],[1.2,.01,.01,0]],.93,true);
-    for(const [m,y] of [[bone,.253],[candy,.325]]){
+    for(const [m,y] of casual?[]:[[bone,.253],[candy,.325]]){
       form(upper,m,[[y,.081,.08,0],[y+.061,.079,.079,0]],.91,true);
     }
-    form(lower,leather,[[-.16,.026,.033,0],[-.08,.063,.059,0],[.1,.07,.068,0],
+    form(lower,top,[[-.16,.026,.033,0],[-.08,.063,.059,0],[.1,.07,.068,0],
       [.31,.065,.067,0],[.399,.069,.067,0],[.441,.063,.061,0],[.8,.051,.049,0],
       [.905,.053,.053,0],[1,.046,.046,0],[1.09,.032,.032,0]],.9,true);
-    form(lower,black,[[.824,.055,.053,0],[.96,.055,.054,0]],.9,true);
+    form(lower,casual?hoodCuff:black,[[.824,.055,.053,0],[.96,.055,.054,0]],.9,true);
     pack(upper);pack(lower);
     return steer=>{
       wrist.set(s*.342,1.053,-.199).sub(axle).applyAxisAngle(axis,-steer).add(axle);
