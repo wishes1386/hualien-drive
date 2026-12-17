@@ -7,6 +7,8 @@ import {makeFlora} from './flora.js';
 import {makeWorld} from './roads.js';
 import {makeClimate} from './climate.js';
 import {makeTraffic} from './traffic.js';
+import {makeSignals} from './signals.js';
+import {makeShops} from './shops.js';
 import {uniforms,land,illumination} from './sky.js';
 
 const query=new URLSearchParams(location.search);
@@ -37,7 +39,8 @@ const [first,U]=await Promise.all([loadGeo(initial),uniforms()]);
 let area=build(first);
 scene.add(area.group);
 const climate=makeClimate(first.origin),e=climate.e;
-const traffic=makeTraffic(scene,first);
+const signals=makeSignals(scene,first),shops=makeShops(scene,first);
+const traffic=makeTraffic(scene,first,signals);
 const light=illumination(r,scene,U);
 const car=makeCar(scene,cam,first,area.world.barriers);
 const pass=film(r,scene,cam,area.world,car,U,first);
@@ -57,7 +60,7 @@ function resize(){
 addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 resize();
-const stats={fps:0},game={geo:first,climate,traffic,car,cam,state,stats,reset,r,scene,U,switchRoute,step};
+const stats={fps:0},game={geo:first,climate,traffic,signals,shops,car,cam,state,stats,reset,r,scene,U,switchRoute,step};
 const controls=setup(game,resize);
 async function switchRoute(id){
  if(state.loading)return;
@@ -84,7 +87,8 @@ async function switchRoute(id){
 }
 let last=performance.now(),start=last,frames=0;
 function step(dt){
- climate.update(dt);traffic.update(dt,e);
+ climate.update(dt);signals.update(dt,car);shops.update(e);traffic.update(dt,e);
+ if(signals.info.msg){const t=document.getElementById('toast');t.hidden=false;t.textContent=signals.info.msg+'（累計 '+signals.info.ran+' 次）';setTimeout(()=>t.hidden=true,2600);signals.info.msg=''}
  const input=game.input||controls.drive();
  car.update(state.choosing?0:dt,input,e,state.view);
  U.bike.value=+car.bike;

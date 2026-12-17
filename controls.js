@@ -326,7 +326,7 @@ export function setup(game,resize){
   const data=l?[l.temperature_2m.toFixed(1)+'°C','濕度 '+l.relative_humidity_2m+'%', '降水 '+l.precipitation.toFixed(2)+' mm','能見度 '+(l.visibility>=1000?(l.visibility/1000).toFixed(1)+' km':l.visibility+' m'),wind+'風 '+l.wind_speed_10m+' km/h','雲量 '+l.cloud_cover+'%']:[];
   const status=l?'即時估算 '+l.time.slice(-5)+'　'+e.liveLabel+'　'+data[0]:e.status;
   const tr=game.traffic.info;
-  $('readout').textContent=(l?status+'　·　'+data.slice(1,5).join('　·　'):status)+'　·　路況 '+tr.label+'(模擬)';
+  $('readout').textContent=(l?status+'　·　'+data.slice(1,5).join('　·　'):status)+'　·　路況 '+tr.label+'(模擬)'+(game.signals.info.text?'　·　'+game.signals.info.text:'');
   $('offline').textContent=offline?'即時天氣離線 · 將自動重試':'';
   if(menu){
    $('status').textContent=l?'即時估算 · '+e.liveLabel+'　'+l.time.replace('T',' ')+' 台北':offline?'天氣離線 · '+(e.mode?'保留手動氣候':'暫用多雲')+'，將自動重試':e.status;

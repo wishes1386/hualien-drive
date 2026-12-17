@@ -21,7 +21,7 @@ function lane(r,sign){
  }
  return {pts:out,cum,len:cum[cum.length-1]};
 }
-export function makeTraffic(scene,geo){
+export function makeTraffic(scene,geo,signals){
  const lanes=[];
  for(const r of geo.roads){
   if(r.bridge||r.kind==='service'||r.points.length<3)continue;
@@ -39,7 +39,7 @@ export function makeTraffic(scene,geo){
  const cars=[];
  for(let i=0;i<MAX;i++){
   const li=bag[Math.floor(Math.random()*bag.length)];
-  cars.push({li,s:Math.random()*lanes[li].len,v:7+Math.random()*5,k:Math.random()});
+  cars.push({li,s:Math.random()*lanes[li].len,v:7+Math.random()*5,k:Math.random(),f:1});
   mesh.setColorAt(i,new T.Color(COLORS[i%COLORS.length]));
  }
  const group=new T.Group();group.add(mesh,cab);scene.add(group);
@@ -51,7 +51,9 @@ export function makeTraffic(scene,geo){
   for(let i=0;i<MAX;i++){
    if(i>=active){mesh.setMatrixAt(i,hide);cab.setMatrixAt(i,hide);continue}
    const c=cars[i],l=lanes[c.li];
-   c.s+=c.v*slow*crowd*dt;
+   {const a=l.pts,j0=Math.max(1,Math.min(a.length-1,l.cum.findIndex(v=>v>=c.s)||1)),ax=a[j0][0]-a[j0-1][0],az=a[j0][2]-a[j0-1][2],al=Math.hypot(ax,az)||1;
+    const f=signals?signals.factor(a[j0-1][0],a[j0-1][2],ax/al,az/al):1;c.f+=(f-c.f)*Math.min(1,dt*3)}
+   c.s+=c.v*slow*crowd*c.f*dt;
    if(c.s>=l.len){c.li=bag[Math.floor(Math.random()*bag.length)];c.s=0}
    let j=1;const L=lanes[c.li];while(j<L.cum.length-1&&L.cum[j]<c.s)j++;
    const a=L.pts[j-1],b=L.pts[j],t=Math.max(0,Math.min(1,(c.s-L.cum[j-1])/((L.cum[j]-L.cum[j-1])||1)));

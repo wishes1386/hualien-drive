@@ -296,14 +296,10 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     line(rider,black,.013,[s*.17,.489,.103],[s*.251,.489,.103]);
   }
   if(casual){
-    const bag=mat(0x111214,.02,.7),strap=mat(0x1b1c1f,0,.8),white=mat(0xf5f5f5,0,.6);
+    const bag=mat(0x111214,.02,.7),strap=mat(0x1b1c1f,0,.8);
     box(jacket,bag,.3,.4,.15,0,1.1,.47);
     box(jacket,strap,.22,.12,.02,0,1.2,.555);
     for(const s of sides)cable(jacket,strap,.012,[[s*.1,1.3,.4],[s*.14,1.32,.3],[s*.155,1.2,.27],[s*.1,.98,.4]],true);
-    // Nike ball bag carried on the left shoulder, hanging at the hip (nothing sits on the bike).
-    const duffel=mesh(jacket,bag,new T.CylinderGeometry(.095,.095,.42,20),-.3,.99,.24);duffel.rotation.z=.08;
-    cable(jacket,strap,.012,[[.17,1.3,.2],[.02,1.18,.05],[-.14,1.05,.06],[-.27,1.17,.2]],true);
-    cable(jacket,white,.006,[[-.34,1.04,.17],[-.32,.98,.12],[-.3,.93,.15],[-.27,.99,.2]],false);
   }
   if(casual){
     const gap=mat(0xffffff,0,.7);

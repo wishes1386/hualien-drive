@@ -177,6 +177,67 @@ major_line=[q for r in roads if r['kind'] in('primary','secondary') for q in [(a
 route_line=route_d[::4]
 def near_score(c):
     return min(pdist(c,route_line)/1.0, pdist(c,major_line)*1.6)
+# --- shops: brand key -> (label colours drawn in the game)
+BRANDS=[('7-11',['7-eleven','7-11','統一超商']),('familymart',['全家','familymart']),('pxmart',['全聯','px mart']),
+ ('carrefour',['家樂福','carrefour']),('rtmart',['大潤發','rt-mart']),('costco',['好市多','costco']),('hilife',['萊爾富','hi-life']),
+ ('okmart',['ok mart','ok超商']),('mcdonalds',['麥當勞',"mcdonald"]),('kfc',['肯德基','kfc']),('mos',['摩斯']),('starbucks',['星巴克','starbucks']),
+ ('watsons',['屈臣氏','watsons']),('cosmed',['康是美','cosmed']),('cpc',['台灣中油','中油']),('formosa',['台塑石油','台塑']),
+ ('sushiro',['壽司郎']),('85c',['85度c','85°c']),('daiso',['大創','daiso'])]
+def shop_key(t):
+    for fields in (('name','name:en'),('brand','brand:en'),('operator',)):
+        s=' '.join(str(t.get(k,'')) for k in fields).lower()
+        for key,words in BRANDS:
+            if any(w in s for w in words): return key
+    if t.get('shop') in('supermarket','department_store','mall','hardware','electronics') and t.get('name'): return 'generic'
+    return None
+signals=[]
+for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache','osm_signals.json')))['elements']:
+    x,z=ll2xz(e['lon'],e['lat'])
+    if inside((x,z),2300) and pdist((x,z),route_d[::4])<1400: signals.append({'x':round(x,2),'z':round(z,2),'y':round(h1(x,z),3)})
+print('signals',len(signals))
+road_pts=np.array([[q[0],q[2]] for r in roads for q in r['points']])
+def road_near(x,z):
+    d=np.hypot(road_pts[:,0]-x,road_pts[:,1]-z);i=int(d.argmin());return road_pts[i],float(d[i])
+shop_els=[]
+for e in OSM:
+    t=e.get('tags',{});k=shop_key(t)
+    if not k or 'geometry' not in e and e['type']!='node': continue
+    if e['type']=='node': c=ll2xz(e['lon'],e['lat']);p=None
+    else: p=pts(e);c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
+    if not inside(c,2300) or pdist(c,route_d[::4])>1100: continue
+    shop_els.append((k,t,e,p,c))
+shops=[];forced={}
+seen_s=set()
+for k,t,e,p,c in shop_els:
+    nm=t.get('name') or t.get('brand') or k
+    key=(k,round(c[0]/12),round(c[1]/12))
+    if key in seen_s: continue
+    seen_s.add(key)
+    if p is None or len(p)<4:
+        q,dq=road_near(*c)
+        if dq>60: continue
+        ux,uz=(q[0]-c[0])/(dq or 1),(q[1]-c[1])/(dq or 1)
+        cx,cz=q[0]-ux*(dq+0)-ux*0,q[1]-uz*0
+        cx,cz=c[0]+ux*0,c[1]+uz*0
+        w,dd=9.0,7.0; px,pz=-uz,ux
+        p=[(cx-ux*dd/2-px*w/2,cz-uz*dd/2-pz*w/2),(cx+ux*dd/2-px*w/2,cz+uz*dd/2-pz*w/2),(cx+ux*dd/2+px*w/2,cz+uz*dd/2+pz*w/2),(cx-ux*dd/2+px*w/2,cz-uz*dd/2+pz*w/2)];p=p+[p[0]]
+        poly_id=None
+    else:
+        poly_id=e['id']
+        if p[0]!=p[-1]: p=p+[p[0]]
+    # road-facing edge: the edge whose midpoint is closest to a road
+    best=None
+    for i in range(len(p)-1):
+        mx,mz=(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2
+        if math.dist(p[i],p[i+1])<3: continue
+        q,dq=road_near(mx,mz)
+        if best is None or dq<best[0]: best=(dq,i)
+    if best is None or best[0]>45: continue
+    i=best[1]; A,B=p[i],p[i+1]
+    shops.append({'key':k,'name':nm,'x':round(c[0],2),'z':round(c[1],2),'y':round(h1(*c),3),'edge':[[round(A[0],2),round(A[1],2)],[round(B[0],2),round(B[1],2)]],
+      'id':poly_id,'synth':poly_id is None,'poly':[[round(q[0],2),round(q[1],2)] for q in p] if poly_id is None else None})
+    if poly_id: forced[poly_id]=k
+print('shops',len(shops),{k:sum(1 for s in shops if s['key']==k) for k in set(s['key'] for s in shops)})
 blist=[]
 for e in OSM:
     if e['type']!='way' or 'building' not in e.get('tags',{}) or 'geometry' not in e: continue
@@ -184,9 +245,9 @@ for e in OSM:
     if len(p)<4 or not all(inside(q,2300) for q in p): continue
     c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
     sc=near_score(c)
-    if sc>95: continue
-    blist.append((sc,e,p))
-blist.sort(key=lambda t:t[0]); blist=blist[:1100]
+    if sc>95 and e['id'] not in forced: continue
+    blist.append((sc if e['id'] not in forced else -1,e,p))
+blist.sort(key=lambda t:t[0]); blist=blist[:1100+len(forced)]
 buildings=[]
 for sc,e,p in blist:
     t=e['tags']
@@ -215,6 +276,10 @@ for e in OSM:
 parking=parking[:10];pnames=pnames[:10]
 print('parking',len(parking))
 
+for s in shops:
+    if s['synth']:
+        H={'7-11':4.2,'familymart':4.2}.get(s['key'],4.5);p=s['poly']
+        buildings.append({'id':-abs(hash(s['name']+str(s['x'])))%10**8,'points':[[q[0],h1(*q),q[1]] for q in p],'height':H,'kind':'retail','name':s['name']})
 # --- pois
 pois=[]
 KINDNAME={'hospital','school','university','place_of_worship','townhall','marketplace','police','fire_station'}
@@ -255,7 +320,7 @@ for s in spawns:
     # Name the spawn by the closest road when we have one.
     pass
 data={'origin':[LON0,LAT0],'orthoSize':SPAN,'wide':True,'roads':roads,'oldRoads':[],'buildings':buildings,'parking':parking,
-      'parkingNames':pnames,'parkingSubarea':[],'bridgeLotOutlineXZ':[],'pois':pois,'route':route,'spawns':spawns}
+      'parkingNames':pnames,'parkingSubarea':[],'bridgeLotOutlineXZ':[],'pois':pois,'shops':shops,'signals':signals,'route':route,'spawns':spawns}
 json.dump(data,open(os.path.join(OUT,'data.json'),'w',ensure_ascii=False and None) if False else open(os.path.join(OUT,'data.json'),'w'),ensure_ascii=False,separators=(',',':'))
 print('data.json',os.path.getsize(os.path.join(OUT,'data.json'))//1024,'KB')
 
