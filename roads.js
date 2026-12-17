@@ -243,7 +243,18 @@ export function makeWorld(scene,g,U){
  rg.setIndex(tri);rg.computeVertexNormals();
  const road=new T.Mesh(rg,asphalt);road.receiveShadow=true;road.name='pavement';scene.add(road);
  // OSM footprints. Extrude to eaves with a foundation sunk into the hillside.
- const walls=[],roofColors=[0x555251,0x58413c,0x4c5c57,0x5f5a4d,0x4c5d69];
+ const walls=[],roofColors=[0x8a8884,0x7b7a76,0x9a948a,0x6f7378,0x857d73];
+ // Weathered concrete / tile facade texture (1 UV unit = 1 m, tiles every 5 m).
+ const facade=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#d9d5ca';x.fillRect(0,0,256,256);
+  let a=11;const rnd=()=>(a=(a*16807)%2147483647)/2147483647;
+  for(let i=0;i<5000;i++){const g=150+rnd()*80|0;x.fillStyle='rgba('+g+','+(g-2)+','+(g-8)+',.22)';x.fillRect(rnd()*256,rnd()*256,2+rnd()*5,2+rnd()*5)}
+  x.strokeStyle='rgba(90,86,78,.18)';x.lineWidth=1;
+  for(let i=1;i<8;i++){x.beginPath();x.moveTo(0,i*32);x.lineTo(256,i*32);x.stroke()}
+  for(let i=0;i<14;i++){const px=rnd()*256;x.fillStyle='rgba(70,66,58,.10)';x.fillRect(px,0,3+rnd()*5,40+rnd()*160)}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.repeat.set(.2,.2);return t;
+ })();
  for(let [idx,building] of g.buildings.entries()){
   let points=building.points.map(at);
   if(points[0].distanceTo(points.at(-1))<.01)points.pop();
@@ -252,7 +263,7 @@ export function makeWorld(scene,g,U){
   const shape=new T.Shape(points.map(p=>new T.Vector2(p.x,-p.z)));
   const roof=roofColors[idx%5];
   let geom=new T.ExtrudeGeometry(shape,{depth:h+5,bevelEnabled:false});geom.rotateX(-PI/2);geom.translate(0,base-5,0);
-  const mat=new T.MeshStandardMaterial({color:isStation?0x955e48:[0xbcb2a0,0x9f9284,0x867969,0xbdb59f][idx%4]});
+  const mat=new T.MeshStandardMaterial({map:facade,roughness:.9,color:isStation?0x955e48:[0xf4f1e8,0xe6dcc4,0xcfcac0,0xf0e6cf,0xd9d4c8,0xbfc4c2][idx%6]});
   let wall=new T.Mesh(geom,mat);wall.castShadow=wall.receiveShadow=true;scene.add(wall);walls.push(wall);
   let roofGeo=new T.ExtrudeGeometry(shape,{depth:.26,bevelThickness:.12,bevelSize:.32,bevelSegments:1});
   roofGeo.rotateX(-PI/2);roofGeo.translate(0,top,0);
@@ -276,7 +287,7 @@ export function makeWorld(scene,g,U){
     }
    }
   }
-  if(longest>3&&(points.length==4||isStation)){
+  if(longest>3&&(points.length==4||isStation)&&h<7.5&&idx%3==0){
    let dir=back.clone().sub(front).normalize(),s=new V(-dir.z,0,dir.x);
    let d=points.map(p=>p.clone().sub(front).dot(s)),w=Math.max(...d)-Math.min(...d),center=front.clone().lerp(back,.5).addScaledVector(s,(Math.max(...d)+Math.min(...d))/2);
    let rise=Math.min(2.8,w*.21),orientation=new T.Quaternion().setFromAxisAngle(up,Math.atan2(-dir.z,dir.x));
