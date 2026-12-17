@@ -255,15 +255,38 @@ def find_building(x,z):
 ALL={};
 for src in ('osm.json','osm_shops.json'):
     for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache',src)))['elements']: ALL[(e['type'],e['id'])]=e
+NAMED={}
+for r in roads:
+    if r.get('name'): NAMED.setdefault(r['name'],[]).extend([[q[0],q[2]] for q in r['points']])
+NAMED={k:np.array(v) for k,v in NAMED.items()}
+def road_near_n(x,z,name):
+    p=NAMED[name];d=np.hypot(p[:,0]-x,p[:,1]-z);i=int(d.argmin());return p[i],float(d[i])
+FACE={'寶島鐘錶':'中華路','眼鏡行':'中華路','曾記麻糬':'中華路','阿美麻糬':'中華路','寶島眼鏡':'中正路','光南批發廣場':'中正路','滿庭芳花店':'中正路'}
+# BOSS-reported shops missing from OSM: (name, key, road, x window)
+ADD=[('藍new','generic','中正路',(1330,1650)),('Under阿嬤','generic','中正路',(1330,1650)),('風心餅舖','generic','中華路',(1560,1800)),('飲料店','cafe','中華路',(1690,1795)),('寶島鐘錶','baodao','中華路',(1390,1540)),('朝地飯店','hotel','中華路',(1560,1800))]
 shops=[];forced={};synth_city=[];seen_s=set();used_edge={}
+taken=[]
+for k,(nm,key,rd,(x0,x1)) in enumerate(ADD):
+    p=NAMED[rd];pts_=[q for q in p if x0<=q[0]<=x1];pts_.sort(key=lambda q:q[0])
+    if not pts_: continue
+    j=0
+    for q in pts_[::3]:
+        if all(math.hypot(q[0]-t[0],q[1]-t[1])>22 for t in taken) and pdist((q[0],q[1]),[(s_['x'],s_['z']) for s_ in []] or [(9e9,9e9)])>0:
+            j=1;break
+    if not j: q=pts_[len(pts_)//2]
+    taken.append((q[0],q[1]))
+    i0=int(np.argmin(np.hypot(p[:,0]-q[0],p[:,1]-q[1])));t_=p[min(i0+2,len(p)-1)]-p[max(i0-2,0)];L_=math.hypot(*t_) or 1
+    side=1 if k%2==0 else -1
+    ALL[('node',-1000-k)]={'type':'node','id':-1000-k,'xz':(q[0]-t_[1]/L_*13*side,q[1]+t_[0]/L_*13*side),'tags':{'name':nm,'_key':key}}
 for e in ALL.values():
     t=e.get('tags',{})
     if not t.get('name') and not t.get('brand'): continue
+    if t.get('name')=='寶島鐘錶' and 'xz' not in e: continue
     if t.get('highway') or t.get('railway') or t.get('public_transport'): continue
-    k=shop_key(t)
+    k=t.get('_key') or shop_key(t)
     if not k or ('geometry' not in e and e['type']!='node'): continue
     nm=t.get('name') or t.get('brand')
-    if e['type']=='node': c=ll2xz(e['lon'],e['lat']);p=None
+    if e['type']=='node': c=e['xz'] if 'xz' in e else ll2xz(e['lon'],e['lat']);p=None
     else:
         p=pts(e);c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
     if not inside(c,2250): continue
@@ -296,7 +319,7 @@ for e in ALL.values():
     for i in range(len(poly)-1):
         mx,mz=(poly[i][0]+poly[i+1][0])/2,(poly[i][1]+poly[i+1][1])/2
         if math.dist(poly[i],poly[i+1])<3: continue
-        q0,dq=road_near(mx,mz)
+        q0,dq=road_near_n(mx,mz,FACE[nm]) if nm in FACE and road_near_n(c[0],c[1],FACE[nm])[1]<90 else road_near(mx,mz)
         if best is None or dq<best[0]: best=(dq,i)
     if best is None or best[0]>(60 if big else 45): continue
     i=best[1];A,B=poly[i],poly[i+1];L=math.dist(A,B)
