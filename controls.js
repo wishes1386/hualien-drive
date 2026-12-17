@@ -1,6 +1,7 @@
 import {modes} from './climate.js';
 import {navigation} from './navigation.js';
 import {audio} from './exhaust.js';
+import {ambience} from './ambience.js';
 import {mapping} from './map.js';
 const $=id=>document.getElementById(id);
 const glyphs={
@@ -31,7 +32,7 @@ export function setup(game,resize){
  const sound=game.sound=audio();
  let views=carViews;
  let geo,draw,nav,goal;
- let hud=$('hud'),panel='',lastUpdate=-10,elapsed=0,lastMap=-10,showFPS=false,touch=matchMedia('(pointer:coarse)').matches,noise=false,toastTimer,menu=false;
+ let hud=$('hud'),panel='',lastUpdate=-10,elapsed=0,lastMap=-10,showFPS=false,touch=matchMedia('(pointer:coarse)').matches,noise=false,amb=null,toastTimer,menu=false;
  let wheel=0,buttons={},keys={},pushed=[],drag=null,orbit=0;
  document.body.classList.toggle('touch',touch);
  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -288,6 +289,8 @@ export function setup(game,resize){
    cam.quaternion.slerp(previous,1-blend);
   }
   sound(noise,car.vehicle,car.speed,input.gas,e.rain,dt);
+  if(noise&&sound.context&&!amb)amb=ambience(sound.context,sound.output);
+  amb?.update({speed:car.speed,rain:e.rain,wind:Math.hypot(e.windX||0,e.windZ||0),traffic:game.traffic.info.density});
   car.rpm=sound.rpm;
   if(hud.hidden)return;
   const v=Math.abs(car.speed)*3.6;
