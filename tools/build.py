@@ -121,7 +121,7 @@ ways=[e for e in OSM if e['type']=='way' and 'highway' in e.get('tags',{}) and e
 ways=[w for w in ways if w['tags'].get('tunnel') not in ('yes','building_passage','culvert') and w['tags'].get('service') not in ('parking_aisle','driveway','drive-through')]
 
 # --- graph + route
-def build_route():
+def build_route(prefer=None):
     G={}; coords={}
     for w in ways:
         k=KIND[w['tags']['highway']]
@@ -129,7 +129,7 @@ def build_route():
         g=pts(w); ns=[(round(q['lon'],6),round(q['lat'],6)) for q in w['geometry']]
         for i in range(len(ns)):coords[ns[i]]=g[i]
         for a,b,pa,pb in zip(ns,ns[1:],g,g[1:]):
-            d=math.dist(pa,pb)*WEIGHT[k]
+            d=math.dist(pa,pb)*WEIGHT[k]*(.18 if prefer and w['tags'].get('name')==prefer else 1)
             G.setdefault(a,[]).append((b,d)); 
             if w['tags'].get('oneway')!='yes' or True: G.setdefault(b,[]).append((a,d))
     def nearest(lon,lat):
@@ -148,6 +148,7 @@ def build_route():
     return [coords[n] for n in path[::-1]]
 route2d=build_route()
 route_d=densify(route2d,3.0)
+routeB_d=densify(build_route('中正路'),3.0)
 print('route',len(route2d),'nodes',round(seglen(route2d)),'m')
 
 def road_list():
@@ -412,11 +413,17 @@ def spawn(name,i):
     x,y,z=route[i]; yaw=yaw_at(i)
     off=1.6; return {'name':name,'x':round(x+math.cos(yaw)*off,2),'y':y,'z':round(z+math.sin(yaw)*off,2),'yaw':round(yaw,4)}
 def at_frac(f): return int(f*(len(route)-1))
+routeB=[[round(q[0],2),round(h1(*q)+.03,3),round(q[1],2)] for q in routeB_d]
+print('routeB',len(routeB),'pts; shares',sum(1 for q in routeB if min(math.hypot(q[0]-r[0],q[2]-r[2]) for r in route[::6])<8),'near default')
 spawns=[spawn('家 · 慶北一街',2),spawn('途中 · 前段',at_frac(.3)),spawn('途中 · 中段',at_frac(.55)),spawn('途中 · 後段',at_frac(.8)),spawn('花崗國中',len(route)-12)]
 for s in spawns:
     # Name the spawn by the closest road when we have one.
     pass
-data={'origin':[LON0,LAT0],'orthoSize':SPAN,'wide':True,'roads':roads,'oldRoads':[],'buildings':buildings,'parking':parking,
+def spawn_on(R,name,i):
+    x,y,z=R[i];a=R[max(i-1,0)];c=R[min(i+1,len(R)-1)];yaw=math.atan2(c[0]-a[0],a[2]-c[2])
+    return {'name':name,'x':round(x+math.cos(yaw)*1.6,2),'y':y,'z':round(z+math.sin(yaw)*1.6,2),'yaw':round(yaw,4)}
+spawnsB=[spawn_on(routeB,'家 · 慶北一街',2),spawn_on(routeB,'途中 · 前段',int(.3*(len(routeB)-1))),spawn_on(routeB,'途中 · 中段',int(.55*(len(routeB)-1))),spawn_on(routeB,'途中 · 後段',int(.8*(len(routeB)-1))),spawn_on(routeB,'花崗國中',len(routeB)-12)]
+data={'routeB':routeB,'spawnsB':spawnsB,'origin':[LON0,LAT0],'orthoSize':SPAN,'wide':True,'roads':roads,'oldRoads':[],'buildings':buildings,'parking':parking,
       'parkingNames':pnames,'parkingSubarea':[],'bridgeLotOutlineXZ':[],'pois':pois,'shops':shops,'signals':signals,'route':route,'spawns':spawns}
 json.dump(data,open(os.path.join(OUT,'data.json'),'w',ensure_ascii=False and None) if False else open(os.path.join(OUT,'data.json'),'w'),ensure_ascii=False,separators=(',',':'))
 print('data.json',os.path.getsize(os.path.join(OUT,'data.json'))//1024,'KB')

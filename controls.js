@@ -147,8 +147,8 @@ export function setup(game,resize){
   goal='花崗國中';
   $('area').textContent='家';
   document.title='肥弟求學路程';
-  select('routes',0);
-  $('itinerary').textContent='家 → '+goal+'　'+metres(nav.length);
+  select('routes',geo.k||0);
+  $('itinerary').textContent='家 → '+goal+(geo.k?'（走中正路）':'')+'　'+metres(nav.length);
   $('starts').replaceChildren();
   $('starts').classList.toggle('even',geo.spawns.length%2===0);
   choices('starts',geo.spawns.map(p=>p.name),i=>{state.tour=false;state.arrived=false;game.reset(i);open();say(geo.spawns[i].name)});
@@ -158,6 +158,13 @@ export function setup(game,resize){
  bindRoute();
  for(const b of $('routes').children)b.onclick=async()=>{
   open();orbit=0;
+  const k=+(b.dataset.k||0);
+  if(game.geo.routeB){
+   const g=game.geo;g.routeA=g.routeA||g.route;g.spawnsA=g.spawnsA||g.spawns;
+   g.k=k;g.route=k?g.routeB:g.routeA;g.spawns=k?g.spawnsB:g.spawnsA;
+   state.tour=false;state.arrived=false;bindRoute();game.reset(0);lastMap=lastUpdate=-10;
+   say(k?'中正路路線 · 已回到起點':'家 · 已回到起點');return;
+  }
   try{
    await game.switchRoute(b.dataset.id);
    lastMap=lastUpdate=-10;
