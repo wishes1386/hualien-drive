@@ -261,11 +261,17 @@ for r in roads:
 NAMED={k:np.array(v) for k,v in NAMED.items()}
 def road_near_n(x,z,name):
     p=NAMED[name];d=np.hypot(p[:,0]-x,p[:,1]-z);i=int(d.argmin());return p[i],float(d[i])
-FACE={'寶島鐘錶':'中華路','眼鏡行':'中華路','曾記麻糬':'中華路','阿美麻糬':'中華路','寶島眼鏡':'中正路','光南批發廣場':'中正路','滿庭芳花店':'中正路'}
+FACE={'寶島鐘錶':'中華路','眼鏡行':'中華路','曾記麻糬':'中華路','阿美麻糬':'中華路','寶島眼鏡':'中正路','潔西艾美酒店':'中正路','麥當勞':'中正路','中華電信':'中正路','光南批發廣場':'中正路','滿庭芳花店':'中正路'}
 # BOSS-reported shops missing from OSM: (name, key, road, x window)
 ADD=[('藍new','generic','中正路',(1330,1650)),('Under阿嬤','generic','中正路',(1330,1650)),('風心餅舖','generic','中華路',(1560,1800)),('飲料店','cafe','中華路',(1690,1795)),('寶島鐘錶','baodao','中華路',(1390,1540)),('朝地飯店','hotel','中華路',(1560,1800))]
 shops=[];forced={};synth_city=[];seen_s=set();used_edge={}
 taken=[]
+OPP=[('凱基銀行','bank','中正路',(1685,-115))]
+for k2,(nm,key,rd,ref) in enumerate(OPP):
+    p=NAMED[rd];i0=int(np.argmin(np.hypot(p[:,0]-ref[0],p[:,1]-ref[1])));q=p[i0]
+    t_=p[min(i0+2,len(p)-1)]-p[max(i0-2,0)];L_=math.hypot(*t_) or 1;nx_,nz_=-t_[1]/L_,t_[0]/L_
+    side=-1 if (ref[0]-q[0])*nx_+(ref[1]-q[1])*nz_>0 else 1
+    ALL[('node',-2000-k2)]={'type':'node','id':-2000-k2,'xz':(q[0]+nx_*13*side,q[1]+nz_*13*side),'tags':{'name':nm,'_key':key}}
 for k,(nm,key,rd,(x0,x1)) in enumerate(ADD):
     p=NAMED[rd];pts_=[q for q in p if x0<=q[0]<=x1];pts_.sort(key=lambda q:q[0])
     if not pts_: continue
