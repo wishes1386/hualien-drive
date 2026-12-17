@@ -28,12 +28,15 @@ function build(bike,fork,M,K){
     'lights front':M.head,'back lights':M.brake,'rubber tires':M.rubber
   };
   for(const k of ['shiny metal','metal shiny 2','mirror'])m[k].envMapIntensity=1.6;
-  const quilt=mat(0x101012,.02,.46);
+  const quilt=mat(0xffffff,.02,.42);
   quilt.map=K.canvasMap(128,128,(c,w,h)=>{
-    c.fillStyle='#202022';c.fillRect(0,0,w,h);
-    c.strokeStyle='#050506';c.lineWidth=5;
+    c.fillStyle='#34343a';c.fillRect(0,0,w,h);
+    const g=c.createRadialGradient(w/2,h/2,4,w/2,h/2,w*.5);g.addColorStop(0,'#44444a');g.addColorStop(1,'#26262b');
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.strokeStyle='#050507';c.lineWidth=7;
     for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(i*w/2,0);c.lineTo(i*w/2+w,h);c.moveTo(i*w/2+w,0);c.lineTo(i*w/2,h);c.stroke()}
-    c.fillStyle='#38383b';for(const [x,y] of [[0,h/2],[w/2,0],[w/2,h],[w,h/2]]){c.beginPath();c.arc(x,y,5,0,tau);c.fill()}
+    c.strokeStyle='#6b6b73';c.lineWidth=1.5;
+    for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(i*w/2+3,0);c.lineTo(i*w/2+w+3,h);c.moveTo(i*w/2+w+3,0);c.lineTo(i*w/2+3,h);c.stroke()}
   });
   quilt.map.wrapS=quilt.map.wrapT=T.RepeatWrapping;
   const target={body:bike,steer:fork,front:hubF,rear:hubR};
@@ -46,7 +49,7 @@ function build(bike,fork,M,K){
     let material=m[p.mat]||m['plastic black'];
     if(p.name==='seat'&&p.mat==='leather seat / handlebars'){
       const q=g.attributes.position,uv=new Float32Array(q.count*2);
-      for(let i=0;i<q.count;i++){uv[2*i]=q.getX(i)*9;uv[2*i+1]=q.getZ(i)*9}
+      for(let i=0;i<q.count;i++){uv[2*i]=q.getX(i)*11;uv[2*i+1]=q.getZ(i)*11}
       g.setAttribute('uv',new T.BufferAttribute(uv,2));material=quilt;
     }
     const mesh=new T.Mesh(g,material);
@@ -86,8 +89,16 @@ function details(bike,mat,M,K){
   }
   const rack=mat(0x0c0c0d,.6,.4);
   const tube=(pts,r=.009)=>{const t=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)),false,'catmullrom',.02),40,r,8),rack);t.castShadow=true;bike.add(t)};
-  for(const s of sides)tube([[s*.1,.5,.82],[s*.115,.6,.86],[s*.115,.62,.95],[s*.1,.62,1.06],[s*.075,.61,1.12]]);
-  for(const z of [.9,1.0,1.08])tube([[-.115,.625,z],[.115,.625,z]],.007);
+  const top=(x,z)=>{
+    const o=bike.localToWorld(new T.Vector3(x,1.4,z)),d=bike.localToWorld(new T.Vector3(x,.4,z)).sub(o).normalize();
+    rc.set(o,d);const h=rc.intersectObjects(hits,false)[0];return h?bike.worldToLocal(h.point.clone()).y:.7;
+  };
+  const zs=[.8,.86,.92,.98],X=.105,lift=.045;
+  for(const s of sides){
+    tube(zs.map(z=>[s*X,top(s*X,z)+lift,z]));
+    for(const z of [zs[0],zs[2]])tube([[s*X,top(s*X,z),z],[s*X,top(s*X,z)+lift,z]],.007);
+  }
+  for(const z of [.82,.88,.94]){const y=top(0,z)+lift;tube([[-X,top(-X,z)+lift,z],[0,y+.005,z],[X,top(X,z)+lift,z]],.007)}
   const plate=new T.Mesh(new T.PlaneGeometry(.2,.1),M.plate);plate.position.set(0,.4,1.105);plate.rotation.y=PI;bike.add(plate);
 }
 
