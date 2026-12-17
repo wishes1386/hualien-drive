@@ -201,10 +201,16 @@ def road_near(x,z):
 shop_els=[]
 for e in OSM:
     t=e.get('tags',{});k=shop_key(t)
+    local=None
+    if not k and t.get('name'):
+        local=t.get('amenity') if t.get('amenity') in('bank','restaurant','cafe','fast_food','pharmacy','clinic','dentist') else ('shop' if t.get('shop') else None)
+        if local=='fast_food': local='restaurant'
+        if local=='shop': local='generic'
+        k=local
     if not k or 'geometry' not in e and e['type']!='node': continue
     if e['type']=='node': c=ll2xz(e['lon'],e['lat']);p=None
     else: p=pts(e);c=(sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p))
-    if not inside(c,2300) or pdist(c,route_d[::4])>1100: continue
+    if not inside(c,2300) or pdist(c,route_d[::4])>(60 if local else 1100): continue
     shop_els.append((k,t,e,p,c))
 shops=[];forced={}
 seen_s=set()

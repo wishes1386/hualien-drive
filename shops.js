@@ -21,9 +21,10 @@ const BRAND={
  rtmart:(c,w,h)=>{c.fillStyle='#e60012';c.fillRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='bold 140px sans-serif';c.fillText('大潤發',w/2,128)},
  costco:(c,w,h)=>{c.fillStyle='#e31837';c.fillRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='bold 150px Arial';c.fillText('COSTCO',w/2,128)}
 };
+const FILL={bank:'#0b5d57',restaurant:'#8a2b1a',cafe:'#5a3d2b',pharmacy:'#1f7a4a',clinic:'#2a6aa0',dentist:'#2a6aa0'};
 function fascia(s){
  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
- (BRAND[s.key]||((x,w,h)=>{x.fillStyle='#7d1f1f';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='bold 110px sans-serif';x.fillText(s.name,w/2,128,w-80)}))(x,1024,256);
+ (BRAND[s.key]||((x,w,h)=>{x.fillStyle=FILL[s.key]||'#7d1f1f';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='bold 110px sans-serif';x.fillText(s.name,w/2,128,w-80)}))(x,1024,256);
  x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=6;x.strokeRect(3,3,1018,250);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
