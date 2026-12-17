@@ -456,6 +456,29 @@ with open(os.path.join(OUT,'..','botany.js'),'w') as f:
     f.write('export const vents = []\n')
 print({k:len(v) for k,v in cov.items()})
 
+# --- rivers / streams / canals -> water.json ([x,y,z] polylines with width)
+WID={'river':9,'stream':4,'canal':3}
+BIG_RIVERS=('七腳川','吉安溪','美崙溪')
+road_xy=np.array([[q[0],q[2]] for r in roads for q in r['points']]); road_w=np.array([r['width'] for r in roads for q in r['points']])
+water_out=[]
+for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cache','osm_water.json')))['elements']:
+    t=e.get('tags',{});wt=t.get('waterway')
+    if e['type']!='way' or wt not in WID or 'geometry' not in e: continue
+    nm=t.get('name','');w=16 if any(k in nm for k in BIG_RIVERS) else WID[wt]
+    p=densify([ll2xz(q['lon'],q['lat']) for q in e['geometry']],4.0)
+    seg=[];
+    def flush():
+        global seg
+        if len(seg)>=2: water_out.append({'name':nm,'w':w,'pts':[[round(x,1),round(h1(x,z)+.12,2),round(z,1)] for x,z in seg]})
+        seg=[]
+    for x,z in p:
+        if not inside((x,z),2750): flush();continue
+        d=np.hypot(road_xy[:,0]-x,road_xy[:,1]-z)
+        if (d<road_w/2+w/2*.2+2).any(): flush();continue
+        seg.append((x,z))
+    flush()
+json.dump(water_out,open(os.path.join(OUT,'water.json'),'w'),ensure_ascii=False,separators=(',',':'))
+print('water segments',len(water_out),'named',sorted({s['name'] for s in water_out if s['name']}))
 # --- city fabric: every other OSM building (light-weight chunks in game) + infill plots along streets that OSM leaves empty
 from PIL import ImageDraw
 CCELL=2.0; CN=int(4700/CCELL); COFF=2350
@@ -463,6 +486,7 @@ def px(p): return ((p[0]+COFF)/CCELL,(p[1]+COFF)/CCELL)
 occ=Image.new('L',(CN,CN),0); od=ImageDraw.Draw(occ)      # 255 = building present
 blk=Image.new('L',(CN,CN),0); bd=ImageDraw.Draw(blk)      # 255 = farmland / wood / water / park / road
 detailed={bd_['id'] for bd_ in buildings}
+for s_ in water_out: bd.line([px((q[0],q[2])) for q in s_['pts']],fill=255,width=int((s_['w']+10)/CCELL)+1)
 LEV={'house':2,'detached':2,'residential':4,'apartments':6,'commercial':4,'retail':3,'industrial':2,'warehouse':1.5,'school':3,'public':3,'hospital':6,'hotel':6,'garage':1,'roof':1,'shed':1,'temple':1.5,'church':1.5,'yes':3}
 def hv(i,base): return base*(0.85+((i*2654435761)%1000)/1000*0.3)
 city=[]; cx_list=[]
@@ -535,5 +559,6 @@ for r in roads:
 print('infill plots',infill,'city total',len(city))
 json.dump(city,open(os.path.join(OUT,'city.json'),'w'),separators=(',',':'))
 print('city.json',os.path.getsize(os.path.join(OUT,'city.json'))//1024,'KB')
+
 
 write_relief(); write_ortho()

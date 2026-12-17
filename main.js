@@ -10,6 +10,7 @@ import {makeTraffic} from './traffic.js';
 import {makeSignals} from './signals.js';
 import {makeShops} from './shops.js';
 import {makeCity} from './city.js';
+import {makeWater} from './water.js';
 import {uniforms,land,illumination} from './sky.js';
 
 const query=new URLSearchParams(location.search);
@@ -39,6 +40,7 @@ function build(geo){
 const [first,U]=await Promise.all([loadGeo(initial),uniforms()]);
 let area=build(first);
 area.city=await makeCity(area.group,first,area.world.barriers);
+area.water=await makeWater(area.group);
 scene.add(area.group);
 const climate=makeClimate(first.origin),e=climate.e;
 const signals=makeSignals(scene,first),shops=makeShops(scene,first);
@@ -89,7 +91,7 @@ async function switchRoute(id){
 }
 let last=performance.now(),start=last,frames=0;
 function step(dt){
- climate.update(dt);signals.update(dt,car);shops.update(e,car,dt);area.city?.update(e);traffic.update(dt,e);
+ climate.update(dt);signals.update(dt,car);shops.update(e,car,dt);area.city?.update(e);area.water?.update(e);traffic.update(dt,e);
  if(signals.info.msg){const t=document.getElementById('toast');t.hidden=false;t.textContent=signals.info.msg+'（累計 '+signals.info.ran+' 次）';setTimeout(()=>t.hidden=true,2600);signals.info.msg=''}
  const input=game.input||controls.drive();
  car.update(state.choosing?0:dt,input,e,state.view);
