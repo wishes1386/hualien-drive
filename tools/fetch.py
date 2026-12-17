@@ -2,7 +2,7 @@
 import json, math, os, sys, urllib.request, urllib.parse, time
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); CACHE=os.path.join(HERE,'cache'); os.makedirs(CACHE,exist_ok=True)
-LON0,LAT0=121.5826,23.9834          # local origin (between Hualien Station and Jian)
+LON0,LAT0=121.5922,23.9776          # local origin (between home street and school)
 KX=111320*math.cos(math.radians(LAT0)); KZ=110950
 UA='hualien-drive-builder/1.0'
 def ll2xz(lon,lat): return ((lon-LON0)*KX, -(lat-LAT0)*KZ)

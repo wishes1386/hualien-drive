@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>花蓮市 → 吉安 ｜ 偉士牌市區駕駛</title>
+<title>肥弟求學路程</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script src="vendor/suncalc.js"></script>
@@ -9,9 +9,9 @@
 <canvas id="world"></canvas>
 <div id="hud">
  <button id="place" title="切換路線與出發地" data-panel="route">
-  <span class="kicker"><i></i> HUALIEN <small>路線</small></span>
-  <span class="title"><span class="mountain">花蓮・</span><strong id="area">花蓮火車站</strong> <b data-icon="down"></b></span>
-  <span id="road"><svg viewBox="0 0 34 30"><path d="M2 4Q17 -1 32 4Q33 21 17 28Q1 21 2 4Z"/><text x="17" y="18">9</text></svg><span id="street">中山路</span><em></em><span id="altitude"></span></span>
+  <span class="kicker"><i></i> 肥弟求學路程 <small>路線</small></span>
+  <span class="title"><span class="mountain">吉安・</span><strong id="area">家</strong> <b data-icon="down"></b></span>
+  <span id="road"><svg viewBox="0 0 34 30"><path d="M2 4Q17 -1 32 4Q33 21 17 28Q1 21 2 4Z"/><text x="17" y="18">9</text></svg><span id="street">慶北一街</span><em></em><span id="altitude"></span></span>
  </button>
  <div id="actions">
   <span id="fps"></span>
@@ -66,7 +66,7 @@
   </aside>
   <aside id="route" hidden>
    <header>選擇路線 <button class="close" data-icon="x" title="關閉"></button></header>
-   <div class="choices" id="routes"><button data-id="hualien">花蓮火車站 → 吉安慶修院<small>花蓮市區到吉安 · 約 5.8 公里</small></button></div>
+   <div class="choices" id="routes"><button data-id="hualien">家 → 花崗國中<small>吉安慶北一街到花蓮市花崗國中 · 約 4.4 公里</small></button></div>
    <div id="itinerary"></div>
    <canvas id="atlas" width="680" height="530"></canvas>
    <div id="gmaps"><a id="gstreet" target="_blank" rel="noopener">Google 街景 · 目前位置</a><a id="gnav" target="_blank" rel="noopener">Google 地圖導航 · 真實路線</a></div>
@@ -155,6 +155,6 @@
   </aside>
  </div>
 </div>
-<div id="loader"><div class="kicker"><i></i> HUALIEN</div><strong>花蓮市 → 吉安</strong><div class="loading"></div><div id="stage">讀取市區地形、航照與道路</div></div>
+<div id="loader"><div class="kicker"><i></i> 求學路程</div><strong>肥弟求學路程</strong><div class="loading"></div><div id="stage">讀取市區地形、航照與道路</div></div>
 <script type="module" src="main.js"></script>
 </body></html>

@@ -1,4 +1,4 @@
-"""Step 2: bake terrain, aerial texture, roads, buildings and route for Hualien -> Jian."""
+"""Step 2: bake terrain, aerial texture, roads, buildings and route for home -> Huagang Junior High."""
 import json, math, os, struct, heapq, io
 import numpy as np
 from PIL import Image
@@ -134,7 +134,7 @@ def build_route():
             if w['tags'].get('oneway')!='yes' or True: G.setdefault(b,[]).append((a,d))
     def nearest(lon,lat):
         x,z=ll2xz(lon,lat); return min(G,key=lambda n:(coords[n][0]-x)**2+(coords[n][1]-z)**2)
-    s=nearest(121.6008,23.9923); t=nearest(121.5646,23.9733)
+    s=nearest(121.572,23.978); t=nearest(121.6125,23.9773)
     dist={s:0};prev={};pq=[(0,s)]
     while pq:
         d,u=heapq.heappop(pq)
@@ -250,7 +250,7 @@ def spawn(name,i):
     x,y,z=route[i]; yaw=yaw_at(i)
     off=1.6; return {'name':name,'x':round(x+math.cos(yaw)*off,2),'y':y,'z':round(z+math.sin(yaw)*off,2),'yaw':round(yaw,4)}
 def at_frac(f): return int(f*(len(route)-1))
-spawns=[spawn('花蓮火車站',2),spawn('中山路 · 市區',at_frac(.3)),spawn('中正路 · 往吉安',at_frac(.55)),spawn('吉安路 · 進入吉安',at_frac(.8)),spawn('吉安慶修院',len(route)-12)]
+spawns=[spawn('家 · 慶北一街',2),spawn('途中 · 前段',at_frac(.3)),spawn('途中 · 中段',at_frac(.55)),spawn('途中 · 後段',at_frac(.8)),spawn('花崗國中',len(route)-12)]
 for s in spawns:
     # Name the spawn by the closest road when we have one.
     pass

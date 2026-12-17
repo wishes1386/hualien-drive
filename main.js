@@ -6,6 +6,7 @@ import {makeCar} from './car.js';
 import {makeFlora} from './flora.js';
 import {makeWorld} from './roads.js';
 import {makeClimate} from './climate.js';
+import {makeTraffic} from './traffic.js';
 import {uniforms,land,illumination} from './sky.js';
 
 const query=new URLSearchParams(location.search);
@@ -16,7 +17,7 @@ const r=new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(53,1,.048,9450);
 function loading(id){
- loader.querySelector('strong').textContent='花蓮市 → 吉安';
+ loader.querySelector('strong').textContent='肥弟求學路程';
  loader.hidden=false;
 }
 loading(initial);
@@ -36,6 +37,7 @@ const [first,U]=await Promise.all([loadGeo(initial),uniforms()]);
 let area=build(first);
 scene.add(area.group);
 const climate=makeClimate(first.origin),e=climate.e;
+const traffic=makeTraffic(scene,first);
 const light=illumination(r,scene,U);
 const car=makeCar(scene,cam,first,area.world.barriers);
 const pass=film(r,scene,cam,area.world,car,U,first);
@@ -55,7 +57,7 @@ function resize(){
 addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 resize();
-const stats={fps:0},game={geo:first,climate,car,cam,state,stats,reset,r,scene,U,switchRoute,step};
+const stats={fps:0},game={geo:first,climate,traffic,car,cam,state,stats,reset,r,scene,U,switchRoute,step};
 const controls=setup(game,resize);
 async function switchRoute(id){
  if(state.loading)return;
@@ -82,7 +84,7 @@ async function switchRoute(id){
 }
 let last=performance.now(),start=last,frames=0;
 function step(dt){
- climate.update(dt);
+ climate.update(dt);traffic.update(dt,e);
  const input=game.input||controls.drive();
  car.update(state.choosing?0:dt,input,e,state.view);
  U.bike.value=+car.bike;

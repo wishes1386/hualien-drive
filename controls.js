@@ -144,11 +144,11 @@ export function setup(game,resize){
  }
  function bindRoute(){
   geo=game.geo;draw=mapping(geo,car);nav=navigation(geo,car);planTurns();
-  goal='吉安慶修院';
-  $('area').textContent='花蓮火車站';
-  document.title='花蓮市 → 吉安 ｜ 偉士牌市區駕駛';
+  goal='花崗國中';
+  $('area').textContent='家';
+  document.title='肥弟求學路程';
   select('routes',0);
-  $('itinerary').textContent='花蓮火車站 → '+goal+'　'+metres(nav.length);
+  $('itinerary').textContent='家 → '+goal+'　'+metres(nav.length);
   $('starts').replaceChildren();
   $('starts').classList.toggle('even',geo.spawns.length%2===0);
   choices('starts',geo.spawns.map(p=>p.name),i=>{state.tour=false;state.arrived=false;game.reset(i);open();say(geo.spawns[i].name)});
@@ -161,7 +161,7 @@ export function setup(game,resize){
   try{
    await game.switchRoute(b.dataset.id);
    lastMap=lastUpdate=-10;
-   say('花蓮火車站 · 已回到起點');
+   say('家 · 已回到起點');
   }catch{say('路線讀取失敗，請重試')}
  };
  function tour(){
@@ -325,7 +325,8 @@ export function setup(game,resize){
   const wind=l?['北','東北','東','東南','南','西南','西','西北'][Math.round(l.wind_direction_10m/45)%8]:'';
   const data=l?[l.temperature_2m.toFixed(1)+'°C','濕度 '+l.relative_humidity_2m+'%', '降水 '+l.precipitation.toFixed(2)+' mm','能見度 '+(l.visibility>=1000?(l.visibility/1000).toFixed(1)+' km':l.visibility+' m'),wind+'風 '+l.wind_speed_10m+' km/h','雲量 '+l.cloud_cover+'%']:[];
   const status=l?'即時估算 '+l.time.slice(-5)+'　'+e.liveLabel+'　'+data[0]:e.status;
-  $('readout').textContent=l?status+'　·　'+data.slice(1,5).join('　·　'):status;
+  const tr=game.traffic.info;
+  $('readout').textContent=(l?status+'　·　'+data.slice(1,5).join('　·　'):status)+'　·　路況 '+tr.label+'(模擬)';
   $('offline').textContent=offline?'即時天氣離線 · 將自動重試':'';
   if(menu){
    $('status').textContent=l?'即時估算 · '+e.liveLabel+'　'+l.time.replace('T',' ')+' 台北':offline?'天氣離線 · '+(e.mode?'保留手動氣候':'暫用多雲')+'，將自動重試':e.status;
