@@ -150,11 +150,15 @@ export function makeWorld(scene,g,U){
    }
   }
  }
- const railGrey=0x949791;
+const railGrey=0x949791;
+ // Taiwanese street furniture: concrete utility poles with cross-arms, wires, transformers and lamps,
+ // placed only along the roads near the school route to keep the instance count low.
+ const nearRoute=(()=>{const R=(g.route||[]).filter((_,i)=>i%8==0);return p=>{for(const q of R){const dx=q[0]-p.x,dz=q[2]-p.z;if(dx*dx+dz*dz<230*230)return true}return false}})();
+ let poleCount=0;
  const old=g.oldRoads||[];
  for(let r of [...old,...roads]){
   let pts=r.points.map(at),hw=r.width/2,ab=old.includes(r),main=major(r),bridge=!!r.bridge,type=ab?-1:main?2:r.kind=='unclassified'?1:0;
-  let phase=0,lastPole=-9,lastPost=-10,lastStud=-10,prev=null,lastChev=-7;
+  let phase=0,lastPole=-9,lastPost=-10,lastStud=-10,prev=null,lastChev=-7,lastUtil=-20,prevArm=null,utilSide=(r.id%2?1:-1);
   for(let i=0;i<pts.length;i++){
    const p=pts[i],a=pts[i-1]||p,b=pts[i+1]||p;
    phase+=p.distanceTo(a);
@@ -234,6 +238,34 @@ export function makeWorld(scene,g,U){
      piece(lift(top,-.09),[.82,.056,.31],rot,0xffddb8,bulb);
      lamps.push(lift(top,-.22));
     }
+   }
+   if(!ab&&!bridge&&r.kind!=='service'&&r.kind!=='primary'&&phase-lastUtil>36&&nearRoute(p)){
+    const d=utilSide*(hw+1.1),base=off(d);
+    if(!junction(base,r)){
+     lastUtil=phase;poleCount++;
+     const pb=lift(base,-.3),n=(poleCount%7);
+     beam(pb,lift(pb,9.4),.24,.24,0xa9a79f,concrete,true);
+     beam(pb.clone().lerp(lift(pb,9.4),.0),lift(pb,2.1),.3,.3,0x9a988f,concrete,true);
+     const arm=[off(d-.95,8.7),off(d+.95,8.7)];
+     beam(arm[0],arm[1],.09,.12,0x55534d,metal);
+     beam(off(d-.7,8.0),off(d+.7,8.0),.07,.09,0x55534d,metal);
+     for(const k of [-.85,0,.85])piece(off(d+k,8.84),[.07,.1,.07],0,0x6b7a80,metal);
+     if(n%3==0){piece(off(d+.45*utilSide*-1,7.3),[.5,.85,.5],0,0x7c807d,metal,cylG);beam(off(d,7.9),off(d,7.4),.05,.05,0x2c2c2a,metal,true)}
+     if(n%2==0){
+      const head=off(d-utilSide*1.7,8.4);
+      beam(off(d,8.2),head,.06,.06,0x6a6c66,metal,true);
+      piece(lift(head,-.06),[.62,.13,.26],Math.atan2(-side.z,side.x),0x595c56,metal);
+      piece(lift(head,-.14),[.5,.05,.2],Math.atan2(-side.z,side.x),0xffddb8,bulb);
+      lamps.push(lift(head,-.25));
+     }
+     if(prevArm){
+      for(let w=0;w<3;w++){
+       const a=prevArm[w],b=[off(d-.85,8.84),off(d,8.84),off(d+.85,8.84)][w],mid=a.clone().lerp(b,.5);mid.y-=Math.min(.9,a.distanceTo(b)*.025);
+       beam(a,mid,.02,.02,0x1f1f1d,metal,true);beam(mid,b,.02,.02,0x1f1f1d,metal,true);
+      }
+     }
+     prevArm=[off(d-.85,8.84),off(d,8.84),off(d+.85,8.84)];
+    }else prevArm=null;
    }
    prev={p,off};
   }
