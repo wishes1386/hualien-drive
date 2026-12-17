@@ -220,8 +220,9 @@ export function setup(game,resize){
   active('sound',noise);
  };
  // Browsers only allow audio after a gesture: switch the engine sound on with the first key or touch.
- const wake=()=>{removeEventListener('keydown',wake);removeEventListener('pointerdown',wake);if(!noise)$('sound').onclick()};
- addEventListener('keydown',wake);addEventListener('pointerdown',wake);
+ const wakeEvents=['keydown','pointerdown','touchend','click'];
+ const wake=()=>{for(const t of wakeEvents)removeEventListener(t,wake);if(!noise)$('sound').onclick()};
+ for(const t of wakeEvents)addEventListener(t,wake);
  $('touchmode').onclick=()=>{touch=!touch;document.body.classList.toggle('touch',touch);wheel=0;buttons={}};
  $('hour').oninput=ev=>{climate.hour(+ev.target.value/60);lastUpdate=-10};
  $('now').onclick=()=>{climate.now();lastUpdate=-10};
