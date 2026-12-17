@@ -31,6 +31,11 @@ function build(bike,fork,M,K){
   form(bike,carbon,[[.46,.07,.034,-.322],[.58,.062,.035,-.343],[.8,.055,.037,-.417],[.94,.045,.035,-.443],[.985,.032,.03,-.462]],.78,true,12);
   for(let i=0;i<4;i++)line(bike,carbon,.006,[-.075+i*.004,.47+i*.026,-.357+i*.01],[.075-i*.004,.47+i*.026,-.357+i*.01]);
   box(bike,carbon,.05,.05,.012,0,.88,-.447).rotation.x=-.26;
+  // Smoked turn-signal lenses on the shield sides, as on the real bike.
+  for(const s of sides){
+    const w=mesh(bike,mat(0x1a1416,.4,.2),new T.BoxGeometry(.012,.13,.07),s*.222,.62,-.366);w.rotation.z=s*-.12;
+    mesh(bike,mat(0x2a2224,.3,.3),new T.BoxGeometry(.01,.11,.052),s*.226,.62,-.366).rotation.z=s*-.12;
+  }
   for(const s of sides)cable(bike,carbon,.007,[[s*.245,.3,-.285],[s*.228,.5,-.325],[s*.2,.7,-.382],[s*.17,.88,-.447]],true);
   cable(bike,chrome,.006,Array.from({length:17},(_,i)=>{const a=(i/16-.5)*PI*.9;return [.265*sin(a),.268,-.28-.1*cos(a)+.1]}));
   // Saddle-height body (frame cover) between the legs and the tail.
@@ -58,6 +63,8 @@ function build(bike,fork,M,K){
   ell(bike,white,.1,.065,.07,0,.64,1.07);
   ell(bike,brake,.085,.05,.022,0,.655,1.112);
   for(const s of sides){disc(bike,amber,.02,.02,s*.12,.665,1.095,'z',12)}
+  // Smoked reflector vents either side of the tail lamp.
+  for(const s of sides)ell(bike,mat(0x4a4648,.3,.35),.02,.035,.012,s*.165,.62,1.03).rotation.y=s*.5;
   mesh(bike,M.plate,new T.PlaneGeometry(.21,.095),0,.555,1.12);
   box(bike,black,.22,.108,.01,0,.555,1.113);
   box(bike,led,.07,.014,.01,0,.495,1.13);
