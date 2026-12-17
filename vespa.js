@@ -5,7 +5,7 @@ import {motorcycle} from './motorcycle.js';
 const {PI,cos,sin}=Math, tau=2*PI, sides=[-1,1];
 
 export function makeVespa(body,M,H,rearMaterial){
-  return motorcycle(body,M,H,rearMaterial,{build,instruments,accent:0xffffff,helmetColor:0xffffff,casual:true});
+  return motorcycle(body,M,H,rearMaterial,{build,instruments,accent:0xffffff,helmetColor:0xffffff,casual:true,wheelK:.78});
 }
 
 function build(bike,fork,M,K){
@@ -70,7 +70,7 @@ function build(bike,fork,M,K){
   box(bike,led,.07,.014,.01,0,.495,1.13);
 
   // Front fender rides on the fork and turns with the wheel.
-  fender(fork,-.72,.334,.378,.07,-.95,1.5,white);
+  fender(fork,-.72,K.AY,.378*K.wheelK+.02,.085,-.95,1.5,white);
   // Headset casting and round lamp on the handlebar column.
   ell(fork,white,.15,.11,.15,0,1.01,-.5);
   ell(fork,shade,.115,.06,.12,0,1.085,-.485);

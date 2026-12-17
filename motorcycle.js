@@ -4,12 +4,22 @@ import * as T from 'three';
 const {PI,cos,sin,abs,pow,sign}=Math, tau=2*PI;
 const rounded=(x,k)=>sign(x)*pow(abs(x),k);
 
-export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941626,helmetColor,wire=false,twinDials=false,casual=false}){
+export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941626,helmetColor,wire=false,twinDials=false,casual=false,wheelK=1}){
   const {group,mat,mesh,box,ell,cable,line,surface,pack,canvasMap,v}=H;
   const rnd=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})();
   const {chrome,black,trim,rubber,rotor}=M;
   const candy=mat(accent,.38,.206),bone=mat(0xe6d7b6,.13,.29),gold=mat(0xd7ae62,.58,.27);
-  const helmetPaint=helmetColor?mat(helmetColor,.31,.19):bone;
+  let helmetPaint=helmetColor?mat(helmetColor,.31,.19):bone;
+  if(casual){
+    helmetPaint=mat(0xffffff,.35,.2);
+    const m=canvasMap(512,256,(c,w,h)=>{
+      c.fillStyle='#14151a';c.fillRect(0,0,w,h);
+      const sw=(col,y0,amp,t)=>{c.strokeStyle=col;c.lineWidth=t;c.lineCap='round';c.beginPath();c.moveTo(0,y0);for(let x=0;x<=w;x+=8)c.lineTo(x,y0+Math.sin(x/w*Math.PI*4)*amp);c.stroke()};
+      sw('#ff5a36',70,22,16);sw('#25c7e6',104,22,10);sw('#f4b6d2',140,24,8);sw('#ffd23c',176,20,6);
+      c.fillStyle='#f4b6d2';for(let i=0;i<9;i++){const x=40+i*56,y=50+(i%3)*70;for(let p=0;p<5;p++){const a=p*Math.PI*2/5;c.beginPath();c.arc(x+Math.cos(a)*7,y+Math.sin(a)*7,5,0,7);c.fill()}}
+    });
+    helmetPaint.map=m;
+  }
   const leather=mat(0x302825,.01,.48),suede=mat(0x49372d,.035,.57),denim=mat(0x26354a,.01,.85);
   const visor=mat(0x121923,.49,.095),ink=mat(0x060608,0,.89);
   // Casual outfit: grey hoodie, navy shorts, white long socks, blue sakura sneakers, skin hands.
@@ -30,7 +40,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   const bike=group(body),rider=group(body),sides=[-1,1];
 
   // The fork, bars, instruments and front wheel share one raked steering axis.
-  const rake=.41,axle=v(0,.334,-.72),axis=v(0,cos(rake),sin(rake));
+  const rake=.41,AY=.334*wheelK,axle=v(0,AY,-.72),axis=v(0,cos(rake),sin(rake));
   const column=group(body,...axle.toArray()),pivot=group(column),forkFrame=group(pivot);
   column.rotation.x=rake;forkFrame.rotation.x=-rake;
   const fork=group(forkFrame,0,-axle.y,-axle.z);
@@ -72,7 +82,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     parent.remove(node);
   }
   function wheel(parent,front){
-    const z=front?-.72:.72,r=front?.334:.327,w=front?.05:.066,rad=front?.241:.229;
+    const z=front?-.72:.72,r=(front?.334:.327)*wheelK,w=front?.05:.066,rad=(front?.241:.229)*wheelK;
     const hub=group(parent,0,r,z);
     // Rounded motorcycle tyre profile, with two shallow circumferential grooves.
     const profile=[[-.78,rad-.005],[-.94,rad+.008],[-1,r-.061],[-.98,r-.044],
@@ -104,7 +114,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     }
     disc(hub,trim,.053,.133,0,0,0);
     disc(hub,chrome,.017,.18,0,0,0);
-    const side=front?1:-1,br=front?.152:.12;
+    const side=front?1:-1,br=(front?.152:.12)*wheelK;
     disc(hub,rotor,br,.005,side*.061,0,0);
     disc(hub,black,br*.71,.009,side*.061,0,0);
     ring(hub,chrome,br-.005,.002,side*.064,0,0);
@@ -136,13 +146,13 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   }
   for(const s of sides){
     // Telescopic fork, upper shrouds, stays, and bottom fastener.
-    const a=y=>[s*.102,y,-.72+(y-.334)*.438];
-    line(fork,trim,.029,a(.304),a(.607));
+    const a=y=>[s*.102,y,-.72+(y-AY)*.438];
+    line(fork,trim,.029,a(AY-.03),a(.607));
     line(fork,chrome,.021,a(.599),a(1.007));
     line(fork,black,.03,a(.799),a(.968));
     line(fork,black,.031,a(.602),a(.619));
-    disc(fork,chrome,.015,.013,s*.134,.334,-.72,'x',6);
-    line(fork,chrome,.006,a(.448),[s*.064,.553,-.437]);
+    disc(fork,chrome,.015,.013,s*.134,AY,-.72,'x',6);
+    line(fork,chrome,.006,a(AY+.114),[s*.064,.553,-.437]);
     for(const y of [.783,.969])line(fork,trim,.031,[0,y,a(y)[2]],a(y));
     // Tubular frame, rear swingarm, and chrome twin coilovers.
     const x=s*.104;
@@ -167,7 +177,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   disc(bike,trim,.082,.01,-.087,.327,.72);
   box(bike,black,.043,.03,.625,-.099,.441,.461);
 
-  const kit={...H,disc,ring,form,lettering,flatten,fender,candy,bone,gold,leather,suede,ink};
+  const kit={...H,AY,wheelK,disc,ring,form,lettering,flatten,fender,candy,bone,gold,leather,suede,ink};
   build(bike,fork,M,kit);
   pack(bike);
 
