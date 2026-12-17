@@ -15,7 +15,8 @@ function build(bike,fork,M,K){
   white.emissive.setHex(0x3a3a3a);
   white.envMapIntensity=1.1;
   const shade=mat(0xd9d7cb,.1,.35);
-  const saddle=mat(0x2b221e,.03,.58);
+  const saddle=mat(0x16161a,.03,.5);
+  const carbon=mat(0x101114,.35,.32);
   const amber=mat(0xf27812,.18,.18);
 
   // Floor board with raised side rails and rubber foot strips.
@@ -27,7 +28,10 @@ function build(bike,fork,M,K){
   // Front leg shield: one curved panel rising from the floor to the headset.
   form(bike,white,[[.26,.245,.028,-.28],[.45,.225,.032,-.31],[.68,.2,.034,-.365],[.88,.17,.036,-.425],[.99,.12,.034,-.462]],.78,true,28);
   // Chrome rod up the centre of the shield, and a bright edge strip at the bottom.
-  cable(bike,chrome,.009,[[0,.30,-.306],[0,.55,-.336],[0,.80,-.408],[0,.98,-.452]],true);
+  form(bike,carbon,[[.46,.07,.034,-.322],[.58,.062,.035,-.343],[.8,.055,.037,-.417],[.94,.045,.035,-.443],[.985,.032,.03,-.462]],.78,true,12);
+  for(let i=0;i<4;i++)line(bike,carbon,.006,[-.075+i*.004,.47+i*.026,-.357+i*.01],[.075-i*.004,.47+i*.026,-.357+i*.01]);
+  box(bike,carbon,.05,.05,.012,0,.88,-.447).rotation.x=-.26;
+  for(const s of sides)cable(bike,carbon,.007,[[s*.245,.3,-.285],[s*.228,.5,-.325],[s*.2,.7,-.382],[s*.17,.88,-.447]],true);
   cable(bike,chrome,.006,Array.from({length:17},(_,i)=>{const a=(i/16-.5)*PI*.9;return [.265*sin(a),.268,-.28-.1*cos(a)+.1]}));
   // Saddle-height body (frame cover) between the legs and the tail.
   form(bike,white,[[.20,.0,.0,.56],[.26,.12,.21,.54],[.4,.17,.26,.55],[.62,.2,.27,.575],[.82,.18,.23,.62],[.99,.12,.16,.66],[1.08,.05,.09,.68],[1.1,0,0,.68]],.62,false,36);
@@ -39,16 +43,20 @@ function build(bike,fork,M,K){
   }
   // Long dual seat.
   form(bike,saddle,[[.12,0,0,.775],[.18,.1,.04,.775],[.34,.15,.052,.775],[.62,.17,.052,.775],[.84,.15,.048,.775],[.96,.08,.036,.775],[1.0,0,0,.775]],.7);
-  cable(bike,chrome,.008,[[-.0,.838,.99],[.12,.835,.9],[.145,.822,.7]],true);
-  cable(bike,chrome,.008,[[0,.838,.99],[-.12,.835,.9],[-.145,.822,.7]],true);
+  for(const s of sides){
+    cable(bike,black,.01,[[s*.14,.84,.62],[s*.17,.86,.82],[s*.17,.86,1.04],[s*.1,.86,1.1]],true);
+    cable(bike,black,.008,[[s*.16,.855,.9],[s*.17,.72,1.0],[s*.12,.66,1.05]],true);
+  }
+  cable(bike,black,.01,[[-.1,.86,1.1],[0,.86,1.12],[.1,.86,1.1]],true);
+  for(const z of [.9,.98])cable(bike,black,.008,[[-.17,.86,z],[0,.865,z],[.17,.86,z]],true);
+  for(let i=0;i<5;i++)line(bike,carbon,.003,[-.145,.83,.3+i*.12],[.145,.83,.3+i*.12]);
   // Right-hand silencer low on the swingarm.
   line(bike,chrome,.036,[.17,.34,.42],[.17,.36,1.02]);
   disc(bike,black,.026,.01,.17,.36,1.03,'z');
   line(bike,trim,.012,[.1,.42,.3],[.16,.36,.46]);
   // Tail lamp, indicators and plate.
   ell(bike,white,.1,.065,.07,0,.64,1.07);
-  disc(bike,brake,.055,.02,0,.65,1.115,'z');
-  ring(bike,chrome,.058,.004,0,.65,1.118,'z');
+  ell(bike,brake,.085,.05,.022,0,.655,1.112);
   for(const s of sides){disc(bike,amber,.02,.02,s*.12,.665,1.095,'z',12)}
   mesh(bike,M.plate,new T.PlaneGeometry(.21,.095),0,.555,1.12);
   box(bike,black,.22,.108,.01,0,.555,1.113);
@@ -59,10 +67,10 @@ function build(bike,fork,M,K){
   // Headset casting and round lamp on the handlebar column.
   ell(fork,white,.15,.11,.15,0,1.01,-.5);
   ell(fork,shade,.115,.06,.12,0,1.085,-.485);
-  disc(fork,chrome,.085,.05,0,1.0,-.625,'z',40);
-  ring(fork,chrome,.088,.008,0,1.0,-.652,'z',40);
-  head.color.setHex(0xffefd0);
-  ell(fork,head,.072,.072,.02,0,1.0,-.655);
+  ell(fork,carbon,.125,.085,.04,0,1.0,-.64);
+  head.color.setHex(0xe9efff);
+  ell(fork,head,.098,.06,.02,0,1.0,-.672);
+  ell(fork,carbon,.098,.014,.012,0,1.012,-.683);
   for(const s of sides){
     disc(fork,amber,.02,.02,s*.115,.905,-.565,'z',12);
     line(fork,chrome,.007,[s*.075,.93,-.53],[s*.115,.905,-.56]);
