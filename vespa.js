@@ -26,7 +26,7 @@ function build(bike,fork,M,K){
     box(bike,rubber,.026,.006,.5,s*.19,.281,-.04);
   }
   // Front leg shield: one curved panel rising from the floor to the headset.
-  form(bike,white,[[.26,.245,.028,-.28],[.45,.225,.032,-.31],[.68,.2,.034,-.365],[.88,.17,.036,-.425],[.99,.12,.034,-.462]],.78,true,28);
+  form(bike,white,[[.26,.27,.03,-.28],[.45,.255,.034,-.315],[.68,.23,.036,-.372],[.88,.2,.038,-.43],[.99,.15,.034,-.465]],.78,true,28);
   // Chrome rod up the centre of the shield, and a bright edge strip at the bottom.
   form(bike,carbon,[[.46,.07,.034,-.322],[.58,.062,.035,-.343],[.8,.055,.037,-.417],[.94,.045,.035,-.443],[.985,.032,.03,-.462]],.78,true,12);
   for(let i=0;i<4;i++)line(bike,carbon,.006,[-.075+i*.004,.47+i*.026,-.357+i*.01],[.075-i*.004,.47+i*.026,-.357+i*.01]);

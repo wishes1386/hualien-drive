@@ -6,15 +6,25 @@ const rounded=(x,k)=>sign(x)*pow(abs(x),k);
 
 export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941626,helmetColor,wire=false,twinDials=false,casual=false}){
   const {group,mat,mesh,box,ell,cable,line,surface,pack,canvasMap,v}=H;
+  const rnd=(()=>{let a=7;return()=>(a=(a*16807)%2147483647)/2147483647})();
   const {chrome,black,trim,rubber,rotor}=M;
   const candy=mat(accent,.38,.206),bone=mat(0xe6d7b6,.13,.29),gold=mat(0xd7ae62,.58,.27);
   const helmetPaint=helmetColor?mat(helmetColor,.31,.19):bone;
   const leather=mat(0x302825,.01,.48),suede=mat(0x49372d,.035,.57),denim=mat(0x26354a,.01,.85);
   const visor=mat(0x121923,.49,.095),ink=mat(0x060608,0,.89);
   // Casual outfit: grey hoodie, navy shorts, white long socks, blue sakura sneakers, skin hands.
-  const top=casual?mat(0x8e9298,0,.92):leather,hoodCuff=casual?mat(0x777b82,0,.95):black;
+  const top=casual?mat(0xffffff,0,.98):leather,hoodCuff=casual?mat(0x6f737a,0,.98):black;
+  if(casual){
+    // Brushed fleece: heathered grey with a fine fibre noise.
+    const fur=canvasMap(256,256,(c,w,h)=>{
+      c.fillStyle='#8c9097';c.fillRect(0,0,w,h);
+      for(let i=0;i<14000;i++){const g=105+rnd()*90|0;c.fillStyle='rgba('+g+','+(g+2)+','+(g+7)+',.38)';c.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}
+    });
+    fur.wrapS=fur.wrapT=T.RepeatWrapping;fur.repeat.set(2,2);top.map=fur;
+    hoodCuff.map=fur;
+  }
   const shorts=casual?mat(0x16244d,0,.85):denim,sock=casual?mat(0xf4f4f2,0,.95):denim;
-  const shoe=casual?mat(0x2d66c8,.02,.55):leather,sole=casual?mat(0xf2f2f0,0,.6):rubber,petal=mat(0xf6b9cc,0,.7);
+  const shoe=casual?mat(0x9cc9ee,.02,.5):leather,sole=casual?mat(0xf4f4f2,0,.55):rubber;
   const skin=mat(0xd9a77f,0,.8),gl=casual?skin:leather,gb=casual?skin:black,gt=casual?skin:trim;
   chrome.envMapIntensity=1.52;visor.envMapIntensity=1.84;
   const bike=group(body),rider=group(body),sides=[-1,1];
@@ -219,6 +229,29 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
   const refresh=instruments(fork,M,kit);
   pack(fork);
 
+  // Adidas-style low sneaker: three big white stripes, each carrying sakura blossoms.
+  const stripeMat=casual?(()=>{
+    const m=new T.MeshStandardMaterial({roughness:.5,transparent:true,alphaTest:.02});
+    m.map=canvasMap(512,256,(c,w,h)=>{
+      c.clearRect(0,0,w,h);
+      const sx=i=>110+i*92;
+      for(let i=0;i<3;i++){
+        c.fillStyle='#fbfbfb';c.beginPath();c.moveTo(sx(i),0);c.lineTo(sx(i)+58,0);c.lineTo(sx(i)+58+150,h);c.lineTo(sx(i)+150,h);c.fill();
+        for(let k=0;k<4;k++){
+          const t=.12+k*.24,x=sx(i)+29+150*t,y=h*t;
+          c.fillStyle=k%2?'#f2a2bd':'#f7b7cb';
+          for(let p=0;p<5;p++){const a=p*Math.PI*2/5-.6;c.beginPath();c.arc(x+Math.cos(a)*11,y+Math.sin(a)*11,9,0,7);c.fill()}
+          c.fillStyle='#d4577f';c.beginPath();c.arc(x,y,4.5,0,7);c.fill();
+        }
+      }
+    });
+    return m;
+  })():null;
+  function shoeStripes(s){
+    const p=mesh(rider,stripeMat,new T.PlaneGeometry(.34,.17),s*.2955,.375,.045);
+    p.rotation.y=s*PI/2;
+  }
+
   // Seated rider. Separate head and torso clear the first-person near plane.
   const jacket=group(rider);
   ell(rider,shorts,.189,.109,.156,0,.878,.302);
@@ -248,7 +281,7 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     form(rider,shoe,[[-.099,.04,.021,.319,s*.219],[-.063,.071,.046,.33,s*.217],
       [.074,.073,.062,.348,s*.208],[.17,.071,.054,.343,s*.207],[.19,.05,.034,.335,s*.207]],.66);
     ell(rider,sole,.077,.023,.155,s*.211,.296,.047);
-    if(casual)for(const [px,py,pz] of [[.268,.43,.09],[.272,.46,.05],[.27,.4,.12],[.262,.37,.07],[.266,.33,-.02]])ell(rider,petal,.012,.012,.003,s*px,py,pz).rotation.y=PI/2;
+    if(casual)shoeStripes(s);
     line(rider,black,.013,[s*.17,.489,.103],[s*.251,.489,.103]);
   }
   if(casual){
@@ -256,10 +289,19 @@ export function motorcycle(body,M,H,rearMaterial,{build,instruments,accent=0x941
     box(jacket,bag,.3,.4,.15,0,1.1,.47);
     box(jacket,strap,.22,.12,.02,0,1.2,.555);
     for(const s of sides)cable(jacket,strap,.012,[[s*.1,1.3,.4],[s*.14,1.32,.3],[s*.155,1.2,.27],[s*.1,.98,.4]],true);
-    // Basketball bag strapped across the rear seat, with a small white curved mark.
-    const duffel=mesh(jacket,bag,new T.CylinderGeometry(.13,.13,.5,20),0,.92,.78);duffel.rotation.z=PI/2;
-    cable(jacket,white,.007,[[.22,.96,.9],[.15,.9,.905],[.08,.915,.905],[0,.99,.905]],false);
-    cable(jacket,strap,.012,[[-.2,.93,.66],[0,1.12,.66],[.2,.93,.66]],true);
+    // Nike ball bag carried on the left shoulder, hanging at the hip (nothing sits on the bike).
+    const duffel=mesh(jacket,bag,new T.CylinderGeometry(.095,.095,.42,20),-.3,.99,.24);duffel.rotation.z=.08;
+    cable(jacket,strap,.012,[[.17,1.3,.2],[.02,1.18,.05],[-.14,1.05,.06],[-.27,1.17,.2]],true);
+    cable(jacket,white,.006,[[-.34,1.04,.17],[-.32,.98,.12],[-.3,.93,.15],[-.27,.99,.2]],false);
+  }
+  if(casual){
+    const gap=mat(0xffffff,0,.7);
+    gap.map=canvasMap(256,256,(c,w,h)=>{
+      c.fillStyle='#10244f';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 118px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('GAP',w/2,h/2+6);
+    });
+    const logo=mesh(jacket,gap,new T.PlaneGeometry(.095,.095),0,1.13,.083);logo.rotation.y=PI;
+    ell(jacket,top,.115,.075,.09,0,1.335,.285);
+    for(const s of sides)cable(jacket,mat(0xf0f0ee,0,.8),.004,[[s*.03,1.31,.085],[s*.036,1.24,.07],[s*.034,1.16,.066]],true);
   }
   // Full-face helmet with a wraparound visor, parallel paint stripes and vents.
   const helmet=group(jacket,0,1.494,.145);
