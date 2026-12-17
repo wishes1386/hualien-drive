@@ -26,11 +26,21 @@ const BRAND={
  mos:(c,w,h)=>{c.fillStyle='#d6001c';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 130px sans-serif';c.fillText('MOS 摩斯漢堡',w/2,128,w-60)},
  hospital:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#d6001c';c.fillRect(0,0,w,26);c.fillRect(56,70,30,110);c.fillRect(16,110,110,30);mid(c);c.fillStyle='#0a4a8a';c.font='bold 100px sans-serif';c.fillText(s.name,w/2+70,135,w-240)}
 };
+const LAND={
+ jasper:(c,w,h)=>{const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0e1a2e');g.addColorStop(1,'#1d2f4d');c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.strokeStyle='#d8b56a';c.lineWidth=5;c.strokeRect(16,16,w-32,h-32);c.lineWidth=2;c.strokeRect(26,26,w-52,h-52);mid(c);
+  c.fillStyle='#e9cf8f';c.font='bold 104px serif';c.fillText('潔西艾美酒店',w/2,98);
+  c.font='600 46px Georgia,serif';c.fillStyle='#f4e7c6';c.fillText('J A S P E R   H O T E L   H U A L I E N',w/2,172);
+  c.fillStyle='#d8b56a';c.fillRect(w/2-120,208,240,3)},
+ hualienhosp:(c,w,h)=>{c.fillStyle='#f6faf7';c.fillRect(0,0,w,h);c.fillStyle='#0a6b43';c.fillRect(0,0,w,22);c.fillRect(0,h-22,w,22);
+  c.fillStyle='#d6001c';c.fillRect(56,70,36,116);c.fillRect(16,110,116,36);mid(c);
+  c.fillStyle='#0a6b43';c.font='bold 62px sans-serif';c.fillText('衛生福利部',w/2+90,66,w-240);c.fillStyle='#0a3d6b';c.font='bold 112px sans-serif';c.fillText('花蓮醫院',w/2+90,152,w-240)}
+};
 const tex=new Map();
 function fascia(s){
- const k=s.key+'|'+s.name;let t=tex.get(k);if(t){t.users++;return t}
+ s.land=/艾美/.test(s.name)?'jasper':/^衛生福利部花蓮醫院$|^花蓮醫院$/.test(s.name)?'hualienhosp':null;const k=s.key+'|'+s.name;let t=tex.get(k);if(t){t.users++;return t}
  const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
- (BRAND[s.key]||((x,w,h)=>{x.fillStyle=FILL[s.key]||'#7d1f1f';x.fillRect(0,0,w,h);x.fillStyle=INK[s.key]||'#fff';mid(x);x.font='bold 110px sans-serif';x.fillText(s.name,w/2,128,w-80);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=8;x.strokeRect(14,14,w-28,h-28)}))(x,1024,256,s);
+ (LAND[s.land]||BRAND[s.key]||((x,w,h)=>{x.fillStyle=FILL[s.key]||'#7d1f1f';x.fillRect(0,0,w,h);x.fillStyle=INK[s.key]||'#fff';mid(x);x.font='bold 110px sans-serif';x.fillText(s.name,w/2,128,w-80);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=8;x.strokeRect(14,14,w-28,h-28)}))(x,1024,256,s);
  x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=6;x.strokeRect(3,3,1018,250);
  t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.users=1;t.key=k;tex.set(k,t);return t;
 }
@@ -63,10 +73,10 @@ export function makeShops(scene,geo){
   const t=fascia(s),mat=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25,roughness:.6});
   litF.add(mat);
   if(s.big){                                                        // campus / large site: free-standing board by the road
-   const w=4.2,h=1.1,px=mx+nx*1.6,pz=mz+nz*1.6,py=geo.height(px,pz);
-   const face=new T.Mesh(new T.PlaneGeometry(w,h),mat);face.position.set(px+nx*.08,py+2.2,pz+nz*.08);face.rotation.y=yaw;g.add(face);
-   const back=new T.Mesh(new T.BoxGeometry(w+.15,h+.15,.12),dark);back.position.set(px,py+2.2,pz);back.rotation.y=yaw;g.add(back);
-   for(const k of [-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.07,.07,2.7,8),metal);p.position.set(px-nz*k*(w/2-.2),py+1.35,pz+nx*k*(w/2-.2));g.add(p)}
+   const L=!!s.land,w=L?9:4.2,h=L?2.25:1.1,ph=L?2.4:2.2,px=mx+nx*1.6,pz=mz+nz*1.6,py=geo.height(px,pz);
+   const face=new T.Mesh(new T.PlaneGeometry(w,h),mat);face.position.set(px+nx*.08,py+ph+(L?.5:0),pz+nz*.08);face.rotation.y=yaw;g.add(face);
+   const back=new T.Mesh(new T.BoxGeometry(w+.2,h+.2,.14),dark);back.position.set(px,py+ph+(L?.5:0),pz);back.rotation.y=yaw;g.add(back);
+   for(const k of [-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.09,.09,ph+(L?1:.5),8),metal);p.position.set(px-nz*k*(w/2-.3),py+(ph+(L?1:.5))/2,pz+nx*k*(w/2-.3));g.add(p)}
   }else{
    const brandBig=BIG.has(s.key),w=min(len*(s.frac===.5?.94:.46),brandBig?11:7.5),h=w/4;
    const fy=gy+max(2.2+h/2,min(3.25+h/2,H-h/2-.05));
