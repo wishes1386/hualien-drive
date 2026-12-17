@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>花蓮市 → 吉安 ｜ 偉士牌市區駕駛</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script src="vendor/suncalc.js"></script>
+</head><body>
+<canvas id="world"></canvas>
+<div id="hud">
+ <button id="place" title="切換路線與出發地" data-panel="route">
+  <span class="kicker"><i></i> HUALIEN <small>路線</small></span>
+  <span class="title"><span class="mountain">花蓮・</span><strong id="area">花蓮火車站</strong> <b data-icon="down"></b></span>
+  <span id="road"><svg viewBox="0 0 34 30"><path d="M2 4Q17 -1 32 4Q33 21 17 28Q1 21 2 4Z"/><text x="17" y="18">9</text></svg><span id="street">中山路</span><em></em><span id="altitude"></span></span>
+ </button>
+ <div id="actions">
+  <span id="fps"></span>
+  <button id="vehiclebtn" class="pill" title="選擇車種 V" data-panel="garage" aria-haspopup="dialog" aria-controls="garage">
+   <b data-icon="car"></b>車種 <span>Vespa</span>
+  </button>
+  <button id="viewname" class="pill" title="切換視角 C"><b data-icon="camera"></b><span></span></button>
+  <button id="streetbtn" class="pill" title="在 Google 街景開啟目前位置"><b data-icon="camera"></b><span>街景</span></button>
+  <button id="fullscreen" class="pill" title="全螢幕"><b data-icon="expand"></b><span>全螢幕</span></button>
+  <button class="round" id="lamp" title="車燈 L" data-icon="light"></button>
+  <button class="round" id="settings" title="駕駛設定" data-panel="options" data-icon="settings"></button>
+ </div>
+ <div id="mini">
+  <div id="nextTurn" hidden></div>
+  <button id="mapbtn" title="展開地圖" data-panel="route"><canvas id="map" width="440" height="440"></canvas></button>
+  <div id="distance"><b data-icon="flag"></b><span></span></div>
+ </div>
+ <div id="dials">
+  <svg id="gauge" viewBox="0 0 200 158"><g id="ticks"></g><path id="arc"/></svg>
+  <span id="number">0</span><div class="unit"><span id="gear">D</span> km/h</div>
+
+ </div>
+ <section id="ctrl">
+  <div id="keys"><span>W A S D</span> 駕駛　 <span>Space</span> <i id="stopKey">手煞車</i>　 <span>C</span> 視角　 <span>R</span> 回到路上</div>
+  <div class="bar">
+   <button id="play" title="播放或暫停時間"></button>
+   <button id="clock" title="台北時間" data-panel="weather"><small>時間</small><span></span></button>
+   <div id="scale"><input type="range" title="時間" aria-label="時間" min="0" max="1440" step="1" id="hour"><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+   <button id="rate" title="時間倍率"></button>
+   <button id="now" title="回到現在" data-icon="now"></button><em></em>
+   <button id="weatherbtn" data-panel="weather"><small>氣候</small><b id="weathericon"></b><span id="condition"></span><b data-icon="up"></b></button>
+  </div>
+  <div id="readout"></div>
+ </section>
+ <div id="touch">
+  <div id="wheel"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="47"/><path d="M14 51Q60 40 106 51M16 64Q52 67 52 106M104 64Q68 67 68 106"/><circle cx="60" cy="60" r="12"/><path d="M60 12V20"/></svg></div>
+  <button id="gas">油門</button><button id="brake">煞車</button><button id="hand">手煞</button>
+  <button id="return" class="round" title="回到路上" data-icon="reset"></button>
+ </div>
+ <div id="quick">
+  <button id="clockbtn" class="pill" data-panel="weather"><b data-icon="clock"></b>時間 <span></span></button>
+  <button id="climatebtn" class="pill" data-panel="weather"><b></b>氣候 <span><span id="quickLabel"></span><small id="quickLive"></small></span></button>
+ </div>
+ <div id="toast" hidden></div>
+ <div id="offline"></div>
+ <div id="panels" hidden>
+  <aside id="unsupported" hidden>
+   <header>全螢幕未啟用<button class="close" data-icon="x" title="關閉"></button></header>
+   <div id="fullReason"></div>
+   <p>可將手機橫放，或從瀏覽器選單隱藏工具列。iPhone 也可試用「加入主畫面」後以網頁 App 開啟，實際顯示依系統而定。</p>
+   <button class="major close">繼續駕駛</button>
+  </aside>
+  <aside id="route" hidden>
+   <header>選擇路線 <button class="close" data-icon="x" title="關閉"></button></header>
+   <div class="choices" id="routes"><button data-id="hualien">花蓮火車站 → 吉安慶修院<small>花蓮市區到吉安 · 約 5.8 公里</small></button></div>
+   <div id="itinerary"></div>
+   <canvas id="atlas" width="680" height="530"></canvas>
+   <div id="gmaps"><a id="gstreet" target="_blank" rel="noopener">Google 街景 · 目前位置</a><a id="gnav" target="_blank" rel="noopener">Google 地圖導航 · 真實路線</a></div>
+   <label>出發地</label><div id="starts"></div>
+   <button id="tour" class="major"></button>
+   <p>© OpenStreetMap contributors · 內政部國土測繪中心 PHOTO2 航照 · AWS Terrain Tiles</p>
+  </aside>
+  <aside id="garage" hidden role="dialog" aria-labelledby="garageTitle">
+   <header><span id="garageTitle">選擇車種</span><button class="close" data-icon="x" title="關閉"></button></header>
+   <div id="vehicles">
+    <button data-id="vespa">
+     <svg viewBox="0 0 112 48" aria-hidden="true">
+      <g class="tyres"><circle cx="26" cy="34" r="8"/><circle cx="88" cy="34" r="8"/></g>
+      <path fill="#f6f5ef" d="M18 31Q16 20 30 19L44 22Q58 24 64 18L66 10L74 9L78 19Q96 21 98 31L90 33Q80 27 70 31L60 34H34Q26 36 18 31Z"/>
+      <path fill="#f6f5ef" stroke="#c9c7bd" stroke-width="1" d="M66 10Q76 4 86 9L84 17L72 18Z"/>
+      <path fill="#3b3f3d" d="M40 21Q52 14 64 18L60 21Z"/><circle fill="#fff1c5" cx="79" cy="9" r="3.4"/>
+      <path d="M72 9L78 31" stroke="#c9c7bd" stroke-width="3.2" fill="none"/><path d="M22 30H34" stroke="#b9b6aa" stroke-width="3"/>
+      <circle fill="#c33c27" cx="19" cy="22" r="2.4"/>
+     </svg>
+     <span>Vespa 白色<small>偉士牌 · 復古速克達</small></span><b data-icon="check"></b>
+    </button>
+    <button data-id="gt">
+     <svg viewBox="0 0 112 48" aria-hidden="true">
+      <path fill="#bcb9ae" d="M3 34L5 27Q12 22 32 20L46 13Q58 8 74 14L92 20L105 21L109 29L107 35L91 37H24L3 35Z"/>
+      <path fill="#293334" d="M35 20Q51 10 63 13L60 20ZM65 13L85 20H63Z"/>
+      <path fill="#777971" d="M34 29L74 24L66 34H30Z"/><path fill="#fff6cf" d="M6 27L22 23L16 27Z"/>
+      <path fill="#c63e32" d="M94 23L106 23L107 27H99Z"/><path d="M4 35H106" stroke="#5e5b53" stroke-width="3"/>
+      <g class="tyres"><circle cx="24" cy="34" r="7"/><circle cx="86" cy="34" r="7"/></g>
+     </svg>
+     <span>GT<small>原車 · 六缸</small></span><b data-icon="check"></b>
+    </button>
+    <button data-id="ae86">
+     <svg viewBox="0 0 112 48" aria-hidden="true">
+      <path fill="#f3f1e5" d="M4 32V23L33 20L47 11H72L97 19L106 20V35H5Z"/>
+      <path fill="#222928" d="M3 27H109V36H3ZM37 20L48 12H60V20ZM62 12H71L90 20H62Z"/>
+      <path fill="#f7eed6" d="M7 23V18L15 22ZM100 26H106V28H100Z"/><path d="M4 25H106M95 19H108" stroke="#151918" stroke-width="2"/>
+      <path fill="#e39031" d="M4 28H11V31H4Z"/><path fill="#cb4639" d="M99 22H107V26H99Z"/>
+      <g class="tyres"><circle cx="24" cy="34" r="7"/><circle cx="85" cy="34" r="7"/></g>
+     </svg>
+     <span>Toyota AE86<small>Trueno · 直列四缸</small></span><b data-icon="check"></b>
+    </button>
+    <button data-id="cb350">
+     <svg viewBox="0 0 112 48" aria-hidden="true">
+      <g class="tyres"><circle cx="27" cy="32" r="10"/><circle cx="84" cy="32" r="10"/></g>
+      <g fill="none" stroke="#d3d1c7" stroke-width="2"><path d="M27 32L38 6L46 5M35 13L46 34H84L70 18M36 13L62 21L52 33M34 12L30 4"/><path d="M46 22L52 32L60 22Z" stroke-width="5"/></g>
+      <path fill="#bc3138" d="M36 15Q39 6 51 10L62 16L56 21H41Z"/><path fill="#f4d998" d="M37 15Q40 9 53 13L48 15Z"/>
+      <path d="M61 17Q71 19 87 15" fill="none" stroke="#87644a" stroke-width="5"/><path d="M56 35L90 30" stroke="#deded9" stroke-width="4"/>
+      <circle fill="#fff1c5" cx="31" cy="13" r="4"/><circle fill="#c33c27" cx="91" cy="17" r="3"/>
+     </svg>
+     <span>Honda CB350 Highness<small>復古街車 · 四行程單缸</small></span><b data-icon="check"></b>
+    </button>
+    <button data-id="benelli">
+     <svg viewBox="0 0 112 48" aria-hidden="true">
+      <g class="tyres"><circle cx="24" cy="32" r="11"/><circle cx="86" cy="32" r="10.5"/></g>
+      <g stroke="#cccac4" stroke-width=".9"><path d="M15 32H33M24 23V41M18 26L30 38M18 38L30 26M77 32H95M86 23V41M80 26L92 38M80 38L92 26"/></g>
+      <path stroke="#ebe5d5" stroke-width="2.1" d="M12 25Q25 10 38 29M24 32L36 5L43 4M33 13L45 34H86L73 17M71 20Q94 10 100 31"/>
+      <path fill="#181a1a" d="M39 18H76L69 29H59L55 36H44Z"/>
+      <path fill="#deddd5" d="M35 15Q37 3 56 12L63 17Q61 21 44 20Q35 20 35 15Z"/>
+      <circle fill="#455348" cx="42" cy="14" r="3.3"/><path fill="#252527" d="M47 16Q48 11 58 16L57 18H47Z"/>
+      <path stroke="#acaeab" stroke-width="1.3" d="M43 22H53M44 25H54M45 28H55"/>
+      <path stroke="#b47848" stroke-width="4.6" d="M61 15H74M78 15H89"/><path stroke="#e2e1da" stroke-width="3.5" d="M50 36L98 33"/>
+      <circle fill="#fff0c5" cx="28" cy="12" r="4.5"/><circle fill="#e35135" cx="96" cy="18" r="3"/>
+     </svg>
+     <span>Benelli Imperiale 400<small>義式復古 · 四行程單缸</small></span><b data-icon="check"></b>
+    </button>
+   </div>
+   <button id="garageSound" aria-pressed="false"><b data-icon="sound"></b>音效與排氣聲<span></span></button>
+  </aside>
+  <aside id="options" hidden>
+   <header>駕駛設定<button class="close" data-icon="x" title="關閉"></button></header>
+   <label>鏡頭</label><div class="choices" id="views"></div>
+   <label>畫質</label><div class="choices" id="quality"></div>
+   <div class="choices" id="toggles"><button id="perf">FPS</button><button id="sound" aria-pressed="false">音效</button><button id="touchmode">觸控</button></div>
+   <div class="help">WASD / 方向鍵　駕駛，停穩後長按煞車倒退<br>V　選車，機車可慢速後推<br>Space　手煞／急煞　 C　鏡頭　　 L　車燈<br>R　回到路上　　　H　顯示或隱藏介面<br>手把左搖桿轉向，RT 加速，LT 煞車<br>按住畫面左右拖動，可環視車身</div>
+   <button class="major" data-panel="route">選擇路線與出發地</button>
+   <p>© OpenStreetMap contributors · 內政部國土測繪中心<br>天氣資料 Open-Meteo · 日月位置 SunCalc</p>
+  </aside>
+  <aside id="weather" hidden>
+   <header>台北時間與氣候<button class="close" data-icon="x" title="關閉"></button></header>
+   <div id="mobileTime"></div>
+   <div class="choices" id="times"></div>
+   <div id="date"></div>
+   <label>氣候</label><div class="choices" id="weathers"></div>
+   <label id="status"></label><div id="details"></div>
+   <p>Open-Meteo 模式估算 · 每 12 分鐘更新<br>切換手動氣候時，氣象欄仍顯示當地即時天氣。</p>
+  </aside>
+ </div>
+</div>
+<div id="loader"><div class="kicker"><i></i> HUALIEN</div><strong>花蓮市 → 吉安</strong><div class="loading"></div><div id="stage">讀取市區地形、航照與道路</div></div>
+<script type="module" src="main.js"></script>
+</body></html>
