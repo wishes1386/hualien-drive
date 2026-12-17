@@ -15,7 +15,12 @@ function build(bike,fork,M,K){
   white.emissive.setHex(0x3a3a3a);
   white.envMapIntensity=1.1;
   const shade=mat(0xd9d7cb,.1,.35);
-  const saddle=mat(0x16161a,.03,.5);
+  const saddle=mat(0xffffff,.05,.42);
+  saddle.map=K.canvasMap(256,256,(c,w,h)=>{
+    c.fillStyle='#101012';c.fillRect(0,0,w,h);c.strokeStyle='#3c3c42';c.lineWidth=3;
+    for(let i=-8;i<16;i++){c.beginPath();c.moveTo(i*32,0);c.lineTo(i*32+256,256);c.stroke();c.beginPath();c.moveTo(i*32+256,0);c.lineTo(i*32,256);c.stroke()}
+  });
+  saddle.map.wrapS=saddle.map.wrapT=T.RepeatWrapping;saddle.map.repeat.set(3,6);
   const carbon=mat(0x101114,.35,.32);
   const amber=mat(0xf27812,.18,.18);
 
@@ -23,8 +28,15 @@ function build(bike,fork,M,K){
   box(bike,white,.47,.03,.56,0,.262,-.04);
   for(const s of sides){
     box(bike,white,.03,.055,.58,s*.235,.285,-.04);
-    box(bike,rubber,.026,.006,.5,s*.19,.281,-.04);
+    for(const dx of [.09,.15,.2])box(bike,rubber,.03,.008,.5,s*dx,.279,-.04);
   }
+  box(bike,mat(0x2f7fb0,0,.6),.14,.006,.09,0,.279,-.2);
+  // Centre stand.
+  for(const s of sides){
+    cable(bike,black,.012,[[s*.1,.3,.55],[s*.1,.14,.66],[s*.1,.012,.72]],true);
+    cable(bike,black,.012,[[s*.1,.3,.7],[s*.1,.14,.72],[s*.1,.012,.76]],true);
+  }
+  line(bike,black,.01,[-.1,.012,.72],[.1,.012,.72]);
   // Front leg shield: one curved panel rising from the floor to the headset.
   form(bike,white,[[.26,.27,.03,-.28],[.45,.255,.034,-.315],[.68,.23,.036,-.372],[.88,.2,.038,-.43],[.99,.15,.034,-.465]],.78,true,28);
   // Chrome rod up the centre of the shield, and a bright edge strip at the bottom.
@@ -47,7 +59,7 @@ function build(bike,fork,M,K){
     mesh(bike,lettering('Vespa','#8f948f','transparent','italic bold 92px Georgia'),new T.PlaneGeometry(.26,.065),s*.2,.63,.46).rotation.y=s*PI/2;
   }
   // Long dual seat.
-  form(bike,saddle,[[.12,0,0,.775],[.18,.1,.04,.775],[.34,.15,.052,.775],[.62,.17,.052,.775],[.84,.15,.048,.775],[.96,.08,.036,.775],[1.0,0,0,.775]],.7);
+  form(bike,saddle,[[.06,0,0,.79],[.12,.09,.05,.79],[.3,.15,.07,.79],[.62,.17,.07,.795],[.84,.16,.075,.805],[.96,.1,.06,.8],[1.04,0,0,.795]],.7);
   for(const s of sides){
     cable(bike,black,.01,[[s*.14,.84,.62],[s*.17,.86,.82],[s*.17,.86,1.04],[s*.1,.86,1.1]],true);
     cable(bike,black,.008,[[s*.16,.855,.9],[s*.17,.72,1.0],[s*.12,.66,1.05]],true);
