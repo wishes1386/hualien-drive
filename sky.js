@@ -48,7 +48,8 @@ export function land(scene,g,U){
    diffuseColor.rgb=surface*(1.-.31*wet);
   `);
  };
- const mesh=new T.Mesh(g.terrain,mat);mesh.receiveShadow=true;scene.add(mesh);
+ mat.polygonOffset=true;mat.polygonOffsetFactor=6;mat.polygonOffsetUnits=12;
+ const mesh=new T.Mesh(g.terrain,mat);mesh.position.y=-.1;mesh.receiveShadow=true;scene.add(mesh);
 }
 const skyFragment=`
 varying vec3 vDir;

@@ -182,7 +182,7 @@ BRANDS=[('7-11',['7-eleven','7-11','統一超商']),('familymart',['全家','fam
  ('carrefour',['家樂福','carrefour']),('rtmart',['大潤發','rt-mart']),('costco',['好市多','costco']),('hilife',['萊爾富','hi-life']),
  ('okmart',['ok mart','ok超商']),('mcdonalds',['麥當勞',"mcdonald"]),('kfc',['肯德基','kfc']),('mos',['摩斯']),('starbucks',['星巴克','starbucks']),
  ('watsons',['屈臣氏','watsons']),('cosmed',['康是美','cosmed']),('cpc',['台灣中油','中油']),('formosa',['台塑石油','台塑']),
- ('cht',['中華電信','chunghwa telecom']),('sushiro',['壽司郎']),('85c',['85度c','85°c']),('daiso',['大創','daiso']),
+ ('cht',['中華電信','chunghwa telecom']),('kn',['光南']),('baodao',['寶島']),('gogoro',['gogoro']),('rolex',['勞力士','rolex']),('sushiro',['壽司郎']),('85c',['85度c','85°c']),('daiso',['大創','daiso']),
  ('hotel',['酒店','飯店','旅店','大飯店','hotel','民宿','旅館','會館'])]
 BIGKEYS={'pxmart','carrefour','rtmart','costco','generic','cpc','formosa','hotel','school','hospital','attraction','temple','cht'}
 def shop_key(t):
@@ -197,6 +197,16 @@ def shop_key(t):
     if tr in('attraction','museum','gallery','viewpoint','zoo','theme_park','artwork') or t.get('historic') in('monument','memorial','building','archaeological_site'): return 'attraction'
     if tr in('hotel','guest_house','hostel','motel'): return 'hotel'
     if a=='place_of_worship': return 'temple'
+    nm_=t.get('name','')
+    if '眼鏡' in nm_ or t.get('shop')=='optician': return 'optician'
+    if '鐘錶' in nm_ or '鐘表' in nm_ or t.get('shop') in('watches','jewelry') and ('錶' in nm_ or '表' in nm_): return 'watch'
+    if a=='parking' and (t.get('fee')=='yes' or '停車場' in nm_ or '停車' in nm_) and t.get('parking','surface')!='underground': return 'parking'
+    if t.get('shop') in('motorcycle','motorcycle_repair') or any(w in nm_ for w in ('機車行','車業','車行','機車材料')): return 'moto'
+    if t.get('shop')=='herbalist' or any(w in nm_ for w in ('中藥','漢方','藥材','和安堂')): return 'herb'
+    if t.get('office')=='government' or a=='townhall' or a=='courthouse': return 'gov'
+    if '安全帽' in nm_: return 'helmet'
+    if t.get('shop')=='hairdresser' or '剪' in nm_ or '髮' in nm_: return 'hair'
+    if a=='police': return 'police'
     if a=='bank': return 'bank'
     if a=='fuel': return 'cpc'
     if a in('restaurant','fast_food','food_court'): return 'restaurant'
@@ -262,7 +272,7 @@ for e in ALL.values():
     seen_s.add(key)
     area=0
     if p and len(p)>=4: area=abs(sum(p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1] for i in range(len(p)-1)))/2
-    big=area>2500
+    big=area>2500 or k=='parking'
     bid=None;H=9.6;frac=.5;slot=None
     if p is not None and len(p)>=4 and 'building' in t:
         bid=e['id'];H=bheight(t)

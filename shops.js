@@ -5,8 +5,8 @@ const SHOW=280,HIDE=380;
 
 const stripes=(c,w,h,cols,y,th)=>cols.forEach((col,i)=>{c.fillStyle=col;c.fillRect(0,y+i*th,w,th)});
 const mid=c=>{c.textAlign='center';c.textBaseline='middle'};
-const FILL={bank:'#0b5d57',restaurant:'#8a2b1a',cafe:'#5a3d2b',pharmacy:'#1f7a4a',generic:'#7d1f1f',school:'#0b5d3b',hotel:'#1b2a49',attraction:'#6b4a2b',temple:'#8a1c1c',post:'#1b8a3a',formosa:'#e60012','85c':'#e60012',sushiro:'#e60012',daiso:'#e4002b'};
-const INK={hotel:'#e7c36a',attraction:'#f4e7c6',temple:'#f1cf6a'};
+const FILL={moto:'#8a1c1c',herb:'#3a5a2a',gov:'#2d4a6b',hair:'#7a2a5a',helmet:'#202020',optician:'#0f5a8a',watch:'#1f1f1f',parking:'#0a4aa0',police:'#16397a',bank:'#0b5d57',restaurant:'#8a2b1a',cafe:'#5a3d2b',pharmacy:'#1f7a4a',generic:'#7d1f1f',school:'#0b5d3b',hotel:'#1b2a49',attraction:'#6b4a2b',temple:'#8a1c1c',post:'#1b8a3a',formosa:'#e60012','85c':'#e60012',sushiro:'#e60012',daiso:'#e4002b'};
+const INK={herb:'#f4e7c6',helmet:'#f2c230',watch:'#e0c27a',police:'#ffffff',hotel:'#e7c36a',attraction:'#f4e7c6',temple:'#f1cf6a'};
 const BRAND={
  '7-11':(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);stripes(c,w,h,['#f58220','#00844a','#ee2e24'],h-66,22);mid(c);c.font='bold 150px Arial';c.fillStyle='#f58220';c.fillText('7',300,92);c.fillStyle='#00844a';c.font='bold 118px Arial';c.fillText('-ELEVEN',620,98)},
  familymart:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);stripes(c,w,h,['#00a63f','#0072bc'],0,28);stripes(c,w,h,['#0072bc','#00a63f'],h-56,28);mid(c);c.font='bold 118px Arial';c.fillStyle='#0072bc';c.fillText('Family',330,130);c.fillStyle='#00a63f';c.fillText('Mart',700,130)},
@@ -16,6 +16,11 @@ const BRAND={
  watsons:(c,w,h)=>{c.fillStyle='#00a6a1';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 130px sans-serif';c.fillText('屈臣氏',330,120);c.font='bold 76px Arial';c.fillText('Watsons',760,130)},
  cosmed:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#e5007e';c.font='bold 130px sans-serif';c.fillText('康是美',w/2,128)},
  cpc:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);stripes(c,w,h,['#005bac','#00a63f'],0,30);mid(c);c.fillStyle='#005bac';c.font='bold 110px sans-serif';c.fillText(s.name.includes('中油')?'台灣中油':s.name,w/2-70,138,w-380);c.fillStyle='#00a63f';c.font='bold 90px Arial';c.fillText('CPC',w/2+340,140)},
+ kn:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,34);mid(c);c.fillStyle='#e60012';c.font='bold 120px sans-serif';c.fillText('光南',w/2-150,130);c.fillStyle='#0b3d91';c.font='bold 62px sans-serif';c.fillText('批發廣場',w/2+130,110);c.font='bold 44px Arial';c.fillText('KUANG NAN',w/2+130,175)},
+ baodao:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,34);mid(c);c.fillStyle='#e60012';c.font='bold 128px sans-serif';c.fillText(s.name.replace('寶島',''),w/2+150,140);c.fillStyle='#0b3d91';c.fillText('寶島',w/2-215,140)},
+ rolex:(c,w,h)=>{c.fillStyle='#0a3a24';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#e0c27a';c.font='bold 118px serif';c.fillText('ROLEX',w/2,128)},
+ parking:(c,w,h,s)=>{c.fillStyle='#0a4aa0';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(34,34,188,188);c.fillStyle='#0a4aa0';mid(c);c.font='bold 170px Arial';c.fillText('P',128,134);c.fillStyle='#fff';c.font='bold 84px sans-serif';c.fillText(s.name.replace(/^\(.*?\)\s*/,''),w/2+130,128,w-300)},
+ gogoro:(c,w,h)=>{c.fillStyle='#00c389';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 150px Arial';c.fillText('Gogoro',w/2,128)},
  cht:(c,w,h)=>{c.fillStyle='#0072bc';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 130px sans-serif';c.fillText('中華電信',w/2-60,120);c.font='bold 60px Arial';c.fillText('Chunghwa Telecom',w/2+10,205)},
  hilife:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,30);mid(c);c.fillStyle='#005bac';c.font='bold 120px Arial';c.fillText('Hi-Life',w/2,140)},
  okmart:(c,w,h)=>{c.fillStyle='#e60012';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 150px Arial';c.fillText('OK mart',w/2,128)},
@@ -54,7 +59,7 @@ function window_(){
  x.fillStyle='#2a2f33';for(let i=0;i<=5;i++)x.fillRect(i*100+2,0,8,128);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
-const NOWIN=new Set(['school','hospital','attraction','temple','hotel','post','bank']);
+const NOWIN=new Set(['gov','parking','police','school','hospital','attraction','temple','hotel','post','bank']);
 const BLADE=new Set(['7-11','familymart','hilife','okmart','mcdonalds','kfc','watsons','cosmed','pxmart','starbucks','mos','cht']);
 const BIG=new Set(['pxmart','carrefour','rtmart','costco','cpc','formosa']);
 
