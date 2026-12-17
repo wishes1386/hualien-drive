@@ -17,7 +17,14 @@ const BRAND={
  cosmed:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#e5007e';c.font='bold 130px sans-serif';c.fillText('康是美',w/2,128)},
  cpc:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);stripes(c,w,h,['#005bac','#00a63f'],0,30);mid(c);c.fillStyle='#005bac';c.font='bold 110px sans-serif';c.fillText(s.name.includes('中油')?'台灣中油':s.name,w/2-70,138,w-380);c.fillStyle='#00a63f';c.font='bold 90px Arial';c.fillText('CPC',w/2+340,140)},
  kn:(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,34);mid(c);c.fillStyle='#e60012';c.font='bold 120px sans-serif';c.fillText('光南',w/2-150,130);c.fillStyle='#0b3d91';c.font='bold 62px sans-serif';c.fillText('批發廣場',w/2+130,110);c.font='bold 44px Arial';c.fillText('KUANG NAN',w/2+130,175)},
- baodao:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,34);mid(c);c.fillStyle='#e60012';c.font='bold 128px sans-serif';c.fillText(s.name.replace('寶島',''),w/2+150,140);c.fillStyle='#0b3d91';c.fillText('寶島',w/2-215,140)},
+ baodao:(c,w,h,s)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e60012';c.fillRect(0,0,w,34);mid(c);
+  if(/鐘錶|鐘表/.test(s.name)){
+   c.fillStyle='#0b3d91';c.font='bold 112px sans-serif';c.fillText('寶島',165,130);c.fillStyle='#e60012';c.fillText('鐘錶',390,130);
+   c.fillStyle='#0a4a2e';c.fillRect(580,58,400,170);c.strokeStyle='#e0c27a';c.lineWidth=4;c.strokeRect(588,66,384,154);
+   c.fillStyle='#e0c27a';c.beginPath();c.moveTo(700,108);c.lineTo(712,78);c.lineTo(740,100);c.lineTo(780,70);c.lineTo(820,100);c.lineTo(848,78);c.lineTo(860,108);c.closePath();c.fill();
+   for(const x of [712,780,848]){c.beginPath();c.arc(x,70,7,0,7);c.fill()}
+   c.fillRect(700,112,160,10);c.font='bold 62px serif';c.fillText('ROLEX',780,172);
+  }else{c.fillStyle='#0b3d91';c.font='bold 128px sans-serif';c.fillText('寶島',w/2-215,140);c.fillStyle='#e60012';c.fillText(s.name.replace('寶島',''),w/2+150,140)}},
  rolex:(c,w,h)=>{c.fillStyle='#0a3a24';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#e0c27a';c.font='bold 118px serif';c.fillText('ROLEX',w/2,128)},
  parking:(c,w,h,s)=>{c.fillStyle='#0a4aa0';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(34,34,188,188);c.fillStyle='#0a4aa0';mid(c);c.font='bold 170px Arial';c.fillText('P',128,134);c.fillStyle='#fff';c.font='bold 84px sans-serif';c.fillText(s.name.replace(/^\(.*?\)\s*/,''),w/2+130,128,w-300)},
  gogoro:(c,w,h)=>{c.fillStyle='#00c389';c.fillRect(0,0,w,h);mid(c);c.fillStyle='#fff';c.font='bold 150px Arial';c.fillText('Gogoro',w/2,128)},
